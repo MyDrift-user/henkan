@@ -61,6 +61,7 @@ Source: "..\src\Henkan.App\Assets\Henkan.ico"; DestDir: "{app}"
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"
 Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"
 Source: "{#Payload}\Henkan.cer"; DestDir: "{tmp}"; Flags: deleteafterinstall
+Source: "install-package.ps1"; DestDir: "{tmp}"; Flags: deleteafterinstall
 Source: "{#Payload}\Dependencies\*.msix"; DestDir: "{tmp}\Dependencies"; Flags: deleteafterinstall
 Source: "{#Payload}\Henkan.msix"; DestDir: "{tmp}"; Flags: deleteafterinstall; AfterInstall: InstallPackage
 
@@ -84,7 +85,6 @@ end;
 procedure InstallPackage();
 var
   Code: Integer;
-  Script: String;
 begin
   WizardForm.StatusLabel.Caption := 'Trusting the signing certificate...';
   if not Run('certutil.exe', '-f -addstore TrustedPeople "' + ExpandConstant('{tmp}\Henkan.cer') + '"', False, Code) then
@@ -92,13 +92,13 @@ begin
 
   // As the user who started the setup, not the administrator account that may
   // have been used to elevate it: a package is registered per user.
+  // install-package.ps1 also replaces a package of the same version, which
+  // Add-AppxPackage on its own would keep while reporting success.
   WizardForm.StatusLabel.Caption := 'Installing Henkan...';
-  Script :=
-    '$ErrorActionPreference = ''Stop''; ' +
-    '$deps = @(Get-ChildItem ''' + ExpandConstant('{tmp}\Dependencies') + ''' -Filter *.msix | ForEach-Object FullName); ' +
-    'try { Add-AppxPackage -Path ''' + ExpandConstant('{tmp}\Henkan.msix') + ''' -DependencyPath $deps -ForceApplicationShutdown -ForceUpdateFromAnyVersion } ' +
-    'catch { $_ | Out-File ''' + ExpandConstant('{tmp}\install.log') + '''; exit 1 }';
-
-  if not Run('powershell.exe', '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "' + Script + '"', True, Code) then
+  if not Run('powershell.exe',
+      '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\install-package.ps1') + '"' +
+      ' -Package "' + ExpandConstant('{tmp}\Henkan.msix') + '"' +
+      ' -Dependencies "' + ExpandConstant('{tmp}\Dependencies') + '"' +
+      ' -Log "' + ExpandConstant('{tmp}\install.log') + '"', True, Code) then
     RaiseException('Henkan could not be installed (code ' + IntToStr(Code) + '). If an older test version of Henkan is installed, remove it under Settings > Apps first, then run this setup again.');
 end;

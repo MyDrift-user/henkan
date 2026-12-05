@@ -29,6 +29,9 @@ public sealed partial class ConversionsPage : Page
     public static Microsoft.UI.Xaml.Visibility Shown(bool first, bool second) =>
         first && second ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
 
+    /// <summary>Shown when there is text to show and the place it belongs to is on screen.</summary>
+    public static Microsoft.UI.Xaml.Visibility TextShown(string? text, bool applies) => Shown(!string.IsNullOrWhiteSpace(text), applies);
+
     /// <summary>A tooltip only when there is something to say: an empty one still opens.</summary>
     public static object? Tip(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
 

@@ -12,7 +12,11 @@ public sealed partial class ToolStatus(IConversionBackend backend)
 
     public bool IsAvailable => backend.Availability.IsAvailable;
 
-    public string Detail => this.IsAvailable ? Describe(backend) : Explain(backend);
+    /// <summary>One short line: its version, or that it is missing.</summary>
+    public string Detail => this.IsAvailable ? Describe(backend) : "Not available";
+
+    /// <summary>What to do about a missing tool, for the tooltip.</summary>
+    public string? Tip => this.IsAvailable ? null : Explain(backend);
 
     public string Glyph => this.IsAvailable ? "\uE73E" : "\uE7BA";
 
