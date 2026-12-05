@@ -57,13 +57,25 @@ their option schema from JSON like everyone else but execute code.
 `OutputPathResolver` renders the output template and applies the conflict policy.
 
 `Presets/`, `Settings/`
-JSON files under `%LocalAppData%\Henkan\`. Corrupt files are renamed `.broken` and
-defaults take over.
+JSON files under `%LocalAppData%\Henkan\`, written by `AtomicFile`: a temporary file
+flushed to disk, then swapped in with the previous version kept as `.bak`. A file that
+does not read falls back to its `.bak`, then to defaults, and is copied to `.broken`.
+`SettingsStore` keeps only what the person chose (schema 2; a schema 1 file is
+migrated by dropping values equal to their old default) and builds the settings in use
+in layers: built-in defaults, policy defaults, the file, fixed policy values. A save
+re-reads the file under a named mutex and writes only the settings that changed, so two
+processes saving different settings keep both, and values from a newer version survive.
+`Policy` reads `HKLM` then `HKCU\Software\Policies\Henkan` (fixed) and `\Recommended`
+and `Software\Henkan\Defaults` (defaults); its table is the one the ADMX in
+`PolicyDefinitions` is generated from (`tools/generate-policy-definitions.py`), and a
+test keeps the two in step. `PresetStore` adds the entries of a policy's menu entries
+file, locked, and copies those of a default one into the user's own list once.
 
 ## App
 
 `AppServices` is the composition root: one instance each of settings, presets, tool
-locator, registry and queue. `Program.Main` makes the process single-instance so a
+locator, registry and queue. It checks the policy and the settings file every 15
+seconds and applies a change to the open window and the Explorer menu file. `Program.Main` makes the process single-instance so a
 context-menu launch while a window is open lands in the existing queue.
 
 `Controls/OptionEditor` is the piece that renders a schema. It groups by `group`, hides

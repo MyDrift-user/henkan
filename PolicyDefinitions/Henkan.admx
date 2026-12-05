@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitions xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <policyNamespaces>
+    <target prefix="henkan" namespace="MyDrift.Policies.Henkan" />
+  </policyNamespaces>
+  <resources minRequiredRevision="1.0" />
+  <supportedOn>
+    <definitions>
+      <definition name="SUPPORTED" displayName="$(string.SUPPORTED)" />
+    </definitions>
+  </supportedOn>
+  <categories>
+    <category name="Henkan" displayName="$(string.Henkan)" />
+    <category name="Fixed" displayName="$(string.CatFixed)"><parentCategory ref="Henkan" /></category>
+    <category name="Recommended" displayName="$(string.CatRecommended)"><parentCategory ref="Henkan" /></category>
+  </categories>
+  <policies>
+    <policy name="Fixed_MaxParallelConversions" class="Both" displayName="$(string.MaxParallelConversions)" explainText="$(string.MaxParallelConversions_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.MaxParallelConversions)">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><decimal id="MaxParallelConversions" valueName="MaxParallelConversions" minValue="1" maxValue="64" /></elements>
+    </policy>
+    <policy name="Fixed_DefaultOutputPath" class="Both" displayName="$(string.DefaultOutputPath)" explainText="$(string.DefaultOutputPath_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.DefaultOutputPath)">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><text id="DefaultOutputPath" valueName="DefaultOutputPath" /></elements>
+    </policy>
+    <policy name="Fixed_DefaultConflict" class="Both" displayName="$(string.DefaultConflict)" explainText="$(string.DefaultConflict_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.DefaultConflict)">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><enum id="DefaultConflict" valueName="DefaultConflict">
+        <item displayName="$(string.DefaultConflict_0)"><value><decimal value="0" /></value></item>
+        <item displayName="$(string.DefaultConflict_1)"><value><decimal value="1" /></value></item>
+        <item displayName="$(string.DefaultConflict_2)"><value><decimal value="2" /></value></item>
+        <item displayName="$(string.DefaultConflict_3)"><value><decimal value="3" /></value></item>
+      </enum></elements>
+    </policy>
+    <policy name="Fixed_WriteJobLogs" class="Both" displayName="$(string.WriteJobLogs)" explainText="$(string.WriteJobLogs_Fixed)" key="Software\Policies\Henkan" valueName="WriteJobLogs">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Fixed_ProgressDisplay" class="Both" displayName="$(string.ProgressDisplay)" explainText="$(string.ProgressDisplay_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.ProgressDisplay)">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><enum id="ProgressDisplay" valueName="ProgressDisplay">
+        <item displayName="$(string.ProgressDisplay_0)"><value><decimal value="0" /></value></item>
+        <item displayName="$(string.ProgressDisplay_1)"><value><decimal value="1" /></value></item>
+        <item displayName="$(string.ProgressDisplay_2)"><value><decimal value="2" /></value></item>
+        <item displayName="$(string.ProgressDisplay_3)"><value><decimal value="3" /></value></item>
+      </enum></elements>
+    </policy>
+    <policy name="Fixed_ToastCorner" class="Both" displayName="$(string.ToastCorner)" explainText="$(string.ToastCorner_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.ToastCorner)">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><enum id="ToastCorner" valueName="ToastCorner">
+        <item displayName="$(string.ToastCorner_0)"><value><decimal value="0" /></value></item>
+        <item displayName="$(string.ToastCorner_1)"><value><decimal value="1" /></value></item>
+        <item displayName="$(string.ToastCorner_2)"><value><decimal value="2" /></value></item>
+        <item displayName="$(string.ToastCorner_3)"><value><decimal value="3" /></value></item>
+      </enum></elements>
+    </policy>
+    <policy name="Fixed_ProgressDelay" class="Both" displayName="$(string.ProgressDelay)" explainText="$(string.ProgressDelay_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.ProgressDelay)">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><decimal id="ProgressDelay" valueName="ProgressDelay" minValue="0" maxValue="10000" /></elements>
+    </policy>
+    <policy name="Fixed_ToastLinger" class="Both" displayName="$(string.ToastLinger)" explainText="$(string.ToastLinger_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.ToastLinger)">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><decimal id="ToastLinger" valueName="ToastLinger" minValue="500" maxValue="60000" /></elements>
+    </policy>
+    <policy name="Fixed_StayOpenWhenFinished" class="Both" displayName="$(string.StayOpenWhenFinished)" explainText="$(string.StayOpenWhenFinished_Fixed)" key="Software\Policies\Henkan" valueName="StayOpenWhenFinished">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Fixed_Theme" class="Both" displayName="$(string.Theme)" explainText="$(string.Theme_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.Theme)">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><enum id="Theme" valueName="Theme">
+        <item displayName="$(string.Theme_0)"><value><decimal value="0" /></value></item>
+        <item displayName="$(string.Theme_1)"><value><decimal value="1" /></value></item>
+        <item displayName="$(string.Theme_2)"><value><decimal value="2" /></value></item>
+      </enum></elements>
+    </policy>
+    <policy name="Fixed_ToolPaths" class="Both" displayName="$(string.ToolPaths)" explainText="$(string.ToolPaths_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.ToolPaths)">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><multiText id="ToolPaths" valueName="ToolPaths" /></elements>
+    </policy>
+    <policy name="Fixed_MenuEntries" class="Both" displayName="$(string.MenuEntries)" explainText="$(string.MenuEntries_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.MenuEntries)">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><text id="MenuEntries" valueName="MenuEntries" expandable="true" /></elements>
+    </policy>
+    <policy name="DisableOwnMenuEntries" class="Both" displayName="$(string.DisableOwnMenuEntries)" explainText="$(string.DisableOwnMenuEntries_Explain)" key="Software\Policies\Henkan" valueName="DisableOwnMenuEntries">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="DisableCustomTools" class="Both" displayName="$(string.DisableCustomTools)" explainText="$(string.DisableCustomTools_Explain)" key="Software\Policies\Henkan" valueName="DisableCustomTools">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Rec_MaxParallelConversions" class="Both" displayName="$(string.MaxParallelConversions)" explainText="$(string.MaxParallelConversions_Rec)" key="Software\Policies\Henkan\Recommended" presentation="$(presentation.MaxParallelConversions)">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><decimal id="MaxParallelConversions" valueName="MaxParallelConversions" minValue="1" maxValue="64" /></elements>
+    </policy>
+    <policy name="Rec_DefaultOutputPath" class="Both" displayName="$(string.DefaultOutputPath)" explainText="$(string.DefaultOutputPath_Rec)" key="Software\Policies\Henkan\Recommended" presentation="$(presentation.DefaultOutputPath)">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><text id="DefaultOutputPath" valueName="DefaultOutputPath" /></elements>
+    </policy>
+    <policy name="Rec_DefaultConflict" class="Both" displayName="$(string.DefaultConflict)" explainText="$(string.DefaultConflict_Rec)" key="Software\Policies\Henkan\Recommended" presentation="$(presentation.DefaultConflict)">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><enum id="DefaultConflict" valueName="DefaultConflict">
+        <item displayName="$(string.DefaultConflict_0)"><value><decimal value="0" /></value></item>
+        <item displayName="$(string.DefaultConflict_1)"><value><decimal value="1" /></value></item>
+        <item displayName="$(string.DefaultConflict_2)"><value><decimal value="2" /></value></item>
+        <item displayName="$(string.DefaultConflict_3)"><value><decimal value="3" /></value></item>
+      </enum></elements>
+    </policy>
+    <policy name="Rec_WriteJobLogs" class="Both" displayName="$(string.WriteJobLogs)" explainText="$(string.WriteJobLogs_Rec)" key="Software\Policies\Henkan\Recommended" valueName="WriteJobLogs">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Rec_ProgressDisplay" class="Both" displayName="$(string.ProgressDisplay)" explainText="$(string.ProgressDisplay_Rec)" key="Software\Policies\Henkan\Recommended" presentation="$(presentation.ProgressDisplay)">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><enum id="ProgressDisplay" valueName="ProgressDisplay">
+        <item displayName="$(string.ProgressDisplay_0)"><value><decimal value="0" /></value></item>
+        <item displayName="$(string.ProgressDisplay_1)"><value><decimal value="1" /></value></item>
+        <item displayName="$(string.ProgressDisplay_2)"><value><decimal value="2" /></value></item>
+        <item displayName="$(string.ProgressDisplay_3)"><value><decimal value="3" /></value></item>
+      </enum></elements>
+    </policy>
+    <policy name="Rec_ToastCorner" class="Both" displayName="$(string.ToastCorner)" explainText="$(string.ToastCorner_Rec)" key="Software\Policies\Henkan\Recommended" presentation="$(presentation.ToastCorner)">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><enum id="ToastCorner" valueName="ToastCorner">
+        <item displayName="$(string.ToastCorner_0)"><value><decimal value="0" /></value></item>
+        <item displayName="$(string.ToastCorner_1)"><value><decimal value="1" /></value></item>
+        <item displayName="$(string.ToastCorner_2)"><value><decimal value="2" /></value></item>
+        <item displayName="$(string.ToastCorner_3)"><value><decimal value="3" /></value></item>
+      </enum></elements>
+    </policy>
+    <policy name="Rec_ProgressDelay" class="Both" displayName="$(string.ProgressDelay)" explainText="$(string.ProgressDelay_Rec)" key="Software\Policies\Henkan\Recommended" presentation="$(presentation.ProgressDelay)">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><decimal id="ProgressDelay" valueName="ProgressDelay" minValue="0" maxValue="10000" /></elements>
+    </policy>
+    <policy name="Rec_ToastLinger" class="Both" displayName="$(string.ToastLinger)" explainText="$(string.ToastLinger_Rec)" key="Software\Policies\Henkan\Recommended" presentation="$(presentation.ToastLinger)">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><decimal id="ToastLinger" valueName="ToastLinger" minValue="500" maxValue="60000" /></elements>
+    </policy>
+    <policy name="Rec_StayOpenWhenFinished" class="Both" displayName="$(string.StayOpenWhenFinished)" explainText="$(string.StayOpenWhenFinished_Rec)" key="Software\Policies\Henkan\Recommended" valueName="StayOpenWhenFinished">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Rec_Theme" class="Both" displayName="$(string.Theme)" explainText="$(string.Theme_Rec)" key="Software\Policies\Henkan\Recommended" presentation="$(presentation.Theme)">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><enum id="Theme" valueName="Theme">
+        <item displayName="$(string.Theme_0)"><value><decimal value="0" /></value></item>
+        <item displayName="$(string.Theme_1)"><value><decimal value="1" /></value></item>
+        <item displayName="$(string.Theme_2)"><value><decimal value="2" /></value></item>
+      </enum></elements>
+    </policy>
+    <policy name="Rec_ToolPaths" class="Both" displayName="$(string.ToolPaths)" explainText="$(string.ToolPaths_Rec)" key="Software\Policies\Henkan\Recommended" presentation="$(presentation.ToolPaths)">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><multiText id="ToolPaths" valueName="ToolPaths" /></elements>
+    </policy>
+    <policy name="Rec_MenuEntries" class="Both" displayName="$(string.MenuEntries)" explainText="$(string.MenuEntries_Rec)" key="Software\Policies\Henkan\Recommended" presentation="$(presentation.MenuEntries)">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <elements><text id="MenuEntries" valueName="MenuEntries" expandable="true" /></elements>
+    </policy>
+  </policies>
+</policyDefinitions>

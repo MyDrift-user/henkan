@@ -8,7 +8,8 @@
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
   xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
-  IgnorableNamespaces="uap uap3 rescap com desktop desktop4 desktop5">
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  IgnorableNamespaces="uap uap3 rescap com desktop desktop4 desktop5 desktop6">
 
   <Identity
     Name="MyDrift.Henkan"
@@ -19,6 +20,13 @@
     <DisplayName>Henkan</DisplayName>
     <PublisherDisplayName>MyDrift</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
+
+    <!-- Settings, menu entries and logs go to the real %LocalAppData%\Henkan,
+         not a private copy inside the package: the same folder henkanc, a
+         plain build and Explorer see, kept when the package is removed and
+         installed again. Services/PackagedData.cs moves an older install's
+         private copy over. -->
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
   </Properties>
 
   <Dependencies>
@@ -123,5 +131,6 @@
 
   <Capabilities>
     <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
   </Capabilities>
 </Package>

@@ -123,7 +123,28 @@ stay out of the menu until it turns up.
 
 How many conversions run at once, where results go by default, what happens when a
 file of that name already exists, and how progress is shown: stacked cards in a screen
-corner of your choice, a window, a Windows notification, or nothing at all.
+corner of your choice, a window, a Windows notification, or nothing at all. A change
+applies the moment it is made.
+
+Settings, menu entries and logs live in `%LocalAppData%\Henkan`. Every file there is
+written in one step with the previous version kept as `.bak`, so a crash or a full
+disk mid-write costs at most the last change; a file that cannot be read is kept as
+`.broken` and the copy before it is used instead. The settings file holds only what
+you changed, so new defaults in a later version, or from your administrator, reach
+everything you left alone. Removing Henkan and installing it again keeps all of it.
+
+## For organisations
+
+Every setting can be fixed by an administrator, or given a default that people can
+still change, through Group Policy or the registry (`HKLM` or `HKCU\SOFTWARE\Policies\Henkan`).
+A fixed setting shows a lock in the app. Administrators can also deploy menu entries
+from a file on a share, either locked for everyone or added once to each person's own,
+offer only those, and allow only the tools that ship with Henkan. Henkan picks up a
+change within 15 seconds, without a restart.
+
+The ADMX and ADML templates, in English, German and Italian, are in
+[PolicyDefinitions](PolicyDefinitions), and each release has them as a zip.
+[PolicyDefinitions/README.txt](PolicyDefinitions/README.txt) lists every value.
 
 ## Building
 
@@ -145,7 +166,7 @@ Get-ChildItem .\artifacts -Recurse -Filter *.msix | ForEach-Object { Add-AppxPac
 `tools\fetch-deps.ps1` downloads the pinned FFmpeg, Ghostscript and 7-Zip builds listed
 in `tools\deps.json`, checks their SHA-256 and places them under `build\tools\`. Nothing
 from there is committed. The builds, and their source code, are kept in the
-[henkan-bundled-tools](https://github.com/MyDrift-user/henkan-bundled-tools/releases/tag/tools-2026-09)
+[henkan-bundled-tools](https://github.com/MyDrift-user/henkan-bundled-tools/releases/tag/tools-2026-12)
 repository, because the services that build them delete old versions.
 
 Pushing a tag such as `v0.0.2` makes the Release workflow build, sign and test the
@@ -222,7 +243,8 @@ src/Henkan.App             the WinUI 3 application and its MSIX package
 src/Henkan.ShellExtension  the Explorer menu, an IExplorerCommand handler built with NativeAOT
 src/Henkan.Cli             henkanc
 tests/Henkan.Core.Tests    xUnit tests
-tools/                     dependency fetcher, development certificate, icon generator
+PolicyDefinitions/         Group Policy templates and the guide for administrators
+tools/                     dependency fetcher, development certificate, icon and policy template generators
 docs/                      backend reference and architecture notes
 ```
 

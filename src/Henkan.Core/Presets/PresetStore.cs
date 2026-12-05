@@ -4,81 +4,224 @@ using Henkan.Core.Settings;
 namespace Henkan.Core.Presets;
 
 /// <summary>
-/// Loads and saves the user's presets.
+/// Loads and saves the user's presets, and the ones an administrator deploys.
 /// </summary>
 /// <remarks>
+/// <para>
 /// On first run a small starter set is written out. They are ordinary presets
 /// with nothing special about them, so the first thing a user does can be to
 /// delete or rewrite the lot.
+/// </para>
+/// <para>
+/// A policy can name a file of presets in the same format. Fixed, they are
+/// added to everyone's menu, locked, and never written to the user's file.
+/// As a default, they are copied into the user's own list once, by
+/// <see cref="AddDefaults"/>.
+/// </para>
 /// </remarks>
 public sealed class PresetStore
 {
-    private readonly string path;
-    private List<Preset> presets = [];
+    /// <summary>Prefix of a managed entry's id, so it never collides with one of the user's own.</summary>
+    public const string ManagedIdPrefix = "policy-";
 
-    public PresetStore(string? path = null)
+    private readonly string path;
+    private readonly Func<Policy> readPolicy;
+    private List<Preset> presets = [];
+    private List<Preset> managed = [];
+
+    public PresetStore(string? path = null, Func<Policy>? policy = null)
     {
         this.path = path ?? HenkanPaths.PresetsFile;
+        this.readPolicy = policy ?? Policy.Read;
     }
 
-    public IReadOnlyList<Preset> Presets => this.presets;
+    /// <summary>
+    /// Every entry in use: the managed ones, then the user's own, unless a
+    /// policy allows only the managed ones.
+    /// </summary>
+    public IReadOnlyList<Preset> Presets => this.OwnLocked ? this.managed : [.. this.managed, .. this.presets];
+
+    /// <summary>The user's own entries, whether a policy shows them or not.</summary>
+    public IReadOnlyList<Preset> OwnPresets => this.presets;
+
+    /// <summary>True when a policy allows only the entries it deploys, so the user's own cannot be changed.</summary>
+    public bool OwnLocked { get; private set; }
 
     public string? LastError { get; private set; }
+
+    /// <summary>Why the managed entries could not be read, when a policy names a file that is not usable.</summary>
+    public string? PolicyError { get; private set; }
 
     public IReadOnlyList<Preset> Load()
     {
         this.LastError = null;
+        this.LoadPolicy(this.readPolicy());
 
-        if (!File.Exists(this.path))
+        bool exists = File.Exists(this.path) || File.Exists(AtomicFile.BackupOf(this.path));
+
+        if (!exists)
         {
             this.presets = [.. CreateStarterPresets()];
-            this.Save(this.presets);
-            return this.presets;
+            this.Write();
+            return this.Presets;
         }
 
-        try
-        {
-            string json = File.ReadAllText(this.path);
-            this.presets = PresetList.Normalize(JsonSerializer.Deserialize<List<Preset>>(json, JsonDefaults.Options) ?? []);
-        }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-        {
-            this.LastError = $"Presets could not be read ({ex.Message}).";
+        string? json = AtomicFile.ReadAllText(this.path, text => Parse(text) is not null, out bool usedBackup);
 
-            try
-            {
-                File.Move(this.path, this.path + ".broken", overwrite: true);
-            }
-            catch (Exception moveError) when (moveError is IOException or UnauthorizedAccessException)
-            {
-                // Reporting the read failure is enough.
-            }
-
+        if (json is null)
+        {
+            this.LastError = "Your menu entries could not be read, and neither could the copy kept before the last change. The file is kept as presets.json.broken.";
+            AtomicFile.SetAside(this.path);
             this.presets = [];
         }
+        else
+        {
+            if (usedBackup)
+            {
+                this.LastError = "Your menu entries could not be read. The copy kept before the last change is in use.";
+                AtomicFile.SetAside(this.path);
+            }
 
-        return this.presets;
+            this.presets = PresetList.Normalize(Parse(json)!);
+        }
+
+        return this.Presets;
     }
 
+    /// <summary>Reads the policy's managed entries again, for a policy that changed while the app runs.</summary>
+    public void LoadPolicy(Policy policy)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+
+        this.OwnLocked = policy.DisableOwnMenuEntries;
+        this.PolicyError = null;
+        this.managed = [];
+
+        if (policy.MenuEntriesFile is not { } file)
+        {
+            return;
+        }
+
+        (List<Preset>? entries, string? error) = ReadPolicyFile(file);
+        this.PolicyError = error;
+
+        this.managed = [.. (entries ?? []).Select((p, i) => p with
+        {
+            Id = ManagedIdPrefix + p.Id,
+            IsManaged = true,
+
+            // Shown beside the user's own entry for the same conversion
+            // rather than in its place.
+            IsVariant = true,
+            SortOrder = i * 10 - 100_000,
+        })];
+    }
+
+    /// <summary>
+    /// Copies the entries of the policy's default file that are not in
+    /// <paramref name="alreadyAdded"/> into the user's own list, and returns the
+    /// ids of every entry in that file, for the caller to remember.
+    /// </summary>
+    /// <remarks>
+    /// An entry is added once. One the user deletes afterwards stays deleted,
+    /// and one they change keeps their change when the file is updated.
+    /// </remarks>
+    public IReadOnlyList<string> AddDefaults(Policy policy, IReadOnlyCollection<string> alreadyAdded)
+    {
+        ArgumentNullException.ThrowIfNull(policy);
+        ArgumentNullException.ThrowIfNull(alreadyAdded);
+
+        if (policy.DefaultMenuEntriesFile is not { } file || this.OwnLocked)
+        {
+            return [.. alreadyAdded];
+        }
+
+        (List<Preset>? entries, string? error) = ReadPolicyFile(file);
+
+        if (entries is null)
+        {
+            this.PolicyError = error;
+            return [.. alreadyAdded];
+        }
+
+        var seen = new HashSet<string>(alreadyAdded, StringComparer.OrdinalIgnoreCase);
+        int order = PresetList.NextSortOrder(this.presets);
+        List<Preset> added = [];
+
+        foreach (Preset entry in entries)
+        {
+            if (seen.Add(entry.Id) && this.presets.All(p => !p.Id.Equals(entry.Id, StringComparison.OrdinalIgnoreCase)))
+            {
+                added.Add(entry with { SortOrder = order });
+                order += 10;
+            }
+        }
+
+        if (added.Count > 0)
+        {
+            this.Save([.. this.presets, .. added]);
+        }
+
+        return [.. seen];
+    }
+
+    /// <summary>
+    /// Saves the user's own entries. Managed ones in <paramref name="values"/> are
+    /// left out, and nothing is written while a policy locks the user's own.
+    /// </summary>
     public void Save(IEnumerable<Preset> values)
     {
         ArgumentNullException.ThrowIfNull(values);
 
-        this.presets = PresetList.Normalize(values.OrderBy(p => p.SortOrder).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase));
+        if (this.OwnLocked)
+        {
+            return;
+        }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(this.path)!);
+        this.presets = PresetList.Normalize(values
+            .Where(p => !p.IsManaged)
+            .OrderBy(p => p.SortOrder)
+            .ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase));
 
-        string temporary = this.path + ".tmp";
-        File.WriteAllText(temporary, JsonSerializer.Serialize(this.presets, JsonDefaults.Options));
-        File.Move(temporary, this.path, overwrite: true);
+        this.Write();
+    }
+
+    private void Write() =>
+        AtomicFile.WriteAllText(this.path, JsonSerializer.Serialize(this.presets, JsonDefaults.Options));
+
+    private static List<Preset>? Parse(string json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<List<Preset>>(json, JsonDefaults.Options);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static (List<Preset>? Entries, string? Error) ReadPolicyFile(string file)
+    {
+        try
+        {
+            List<Preset>? entries = Parse(File.ReadAllText(file));
+            return entries is null
+                ? (null, $"The menu entries file {file} set by policy is not a list of menu entries.")
+                : (entries, null);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return (null, $"The menu entries file {file} set by policy could not be read ({ex.Message}).");
+        }
     }
 
     public Preset? Find(string id) =>
-        this.presets.FirstOrDefault(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+        this.Presets.FirstOrDefault(p => p.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Presets offering themselves for a file with the given extension.</summary>
     public IEnumerable<Preset> ForExtension(string inputExtension, bool contextMenuOnly = false) =>
-        this.presets
+        this.Presets
             .Where(p => !contextMenuOnly || p.ShowInContextMenu)
             .Where(p => p.Accepts(inputExtension))
             .OrderBy(p => p.SortOrder);

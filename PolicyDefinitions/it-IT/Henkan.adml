@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Henkan</displayName>
+  <description>Henkan</description>
+  <resources>
+    <stringTable>
+      <string id="SUPPORTED">Henkan su Windows 10 e 11</string>
+      <string id="Henkan">Henkan</string>
+      <string id="CatFixed">Impostazioni fisse (gli utenti non possono cambiarle)</string>
+      <string id="CatRecommended">Impostazioni predefinite (gli utenti possono cambiarle)</string>
+      <string id="MaxParallelConversions">Conversioni eseguite contemporaneamente</string>
+      <string id="MaxParallelConversions_Fixed">Quanti file vengono convertiti contemporaneamente, da 1 a 64. Senza valore, la metà dei processori logici. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="MaxParallelConversions_Rec">Quanti file vengono convertiti contemporaneamente, da 1 a 64. Senza valore, la metà dei processori logici. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="DefaultOutputPath">Dove vanno i risultati, per le nuove voci di menu</string>
+      <string id="DefaultOutputPath_Fixed">Un modello di percorso per le voci di menu create da ora in poi, come {inputDir}\converted\{inputName}.{outputExt}. Funzionano {inputDir}, {inputName}, {inputExt} e {outputExt}. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="DefaultOutputPath_Rec">Un modello di percorso per le voci di menu create da ora in poi, come {inputDir}\converted\{inputName}.{outputExt}. Funzionano {inputDir}, {inputName}, {inputExt} e {outputExt}. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="DefaultConflict">Quando il risultato esiste già, per le nuove voci di menu</string>
+      <string id="DefaultConflict_Fixed">Cosa fa una voce di menu creata da ora in poi quando esiste già un file con il nome del risultato. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="DefaultConflict_Rec">Cosa fa una voce di menu creata da ora in poi quando esiste già un file con il nome del risultato. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="DefaultConflict_0">Rinominare con un numero</string>
+      <string id="DefaultConflict_1">Sovrascrivere</string>
+      <string id="DefaultConflict_2">Saltare il file</string>
+      <string id="DefaultConflict_3">Segnalare un errore</string>
+      <string id="WriteJobLogs">Scrivere un file di log per ogni conversione</string>
+      <string id="WriteJobLogs_Fixed">Ogni conversione scrive l'output del suo strumento in %LOCALAPPDATA%\Henkan\logs\jobs. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="WriteJobLogs_Rec">Ogni conversione scrive l'output del suo strumento in %LOCALAPPDATA%\Henkan\logs\jobs. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="ProgressDisplay">Mostrare l'avanzamento come</string>
+      <string id="ProgressDisplay_Fixed">Come si presenta una conversione avviata dal menu di Esplora file. Un errore viene sempre mostrato. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="ProgressDisplay_Rec">Come si presenta una conversione avviata dal menu di Esplora file. Un errore viene sempre mostrato. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="ProgressDisplay_0">Schede impilate in un angolo dello schermo</string>
+      <string id="ProgressDisplay_1">Una finestra mobile</string>
+      <string id="ProgressDisplay_2">Una notifica di Windows</string>
+      <string id="ProgressDisplay_3">Niente, a meno che non fallisca</string>
+      <string id="ToastCorner">Angolo in cui si impilano le schede</string>
+      <string id="ToastCorner_Fixed">Dove compaiono le schede di avanzamento. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="ToastCorner_Rec">Dove compaiono le schede di avanzamento. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="ToastCorner_0">In alto a sinistra</string>
+      <string id="ToastCorner_1">In alto a destra</string>
+      <string id="ToastCorner_2">In basso a sinistra</string>
+      <string id="ToastCorner_3">In basso a destra</string>
+      <string id="ProgressDelay">Attesa prima di mostrare l'avanzamento (millisecondi)</string>
+      <string id="ProgressDelay_Fixed">Una conversione che finisce entro questo tempo non viene mai mostrata. Da 0 a 10000, 600 senza valore. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="ProgressDelay_Rec">Una conversione che finisce entro questo tempo non viene mai mostrata. Da 0 a 10000, 600 senza valore. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="ToastLinger">Tenere visibile una scheda finita per (millisecondi)</string>
+      <string id="ToastLinger_Fixed">Da 500 a 60000, 2500 senza valore. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="ToastLinger_Rec">Da 500 a 60000, 2500 senza valore. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="StayOpenWhenFinished">Tenere visibile l'avanzamento finché non viene chiuso, anche se tutto è andato bene</string>
+      <string id="StayOpenWhenFinished_Fixed">Un errore resta sempre finché non viene chiuso. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="StayOpenWhenFinished_Rec">Un errore resta sempre finché non viene chiuso. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="Theme">Tema</string>
+      <string id="Theme_Fixed">Chiaro o scuro, o come impostato in Windows. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="Theme_Rec">Chiaro o scuro, o come impostato in Windows. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="Theme_0">Come Windows</string>
+      <string id="Theme_1">Scuro</string>
+      <string id="Theme_2">Chiaro</string>
+      <string id="ToolPaths">Dove si trovano gli strumenti</string>
+      <string id="ToolPaths_Fixed">Una riga per strumento, strumento=percorso, come libreoffice=C:\Program Files\LibreOffice\program\soffice.exe. Strumenti: ffmpeg, ghostscript, sevenzip, libreoffice, o l'id di uno strumento aggiunto. Funzionano le variabili d'ambiente. Un percorso impostato qui prevale sulla copia inclusa in Henkan e su quella nel PATH. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="ToolPaths_Rec">Una riga per strumento, strumento=percorso, come libreoffice=C:\Program Files\LibreOffice\program\soffice.exe. Strumenti: ffmpeg, ghostscript, sevenzip, libreoffice, o l'id di uno strumento aggiunto. Funzionano le variabili d'ambiente. Un percorso impostato qui prevale sulla copia inclusa in Henkan e su quella nel PATH. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="MenuEntries">Voci di menu</string>
+      <string id="MenuEntries_Fixed">Un file JSON di voci di menu, nel formato di %LOCALAPPDATA%\Henkan\presets.json, ad esempio su una condivisione leggibile da tutti. Funzionano le variabili d'ambiente. Tutti ricevono queste voci nel menu di Esplora file, bloccate. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="MenuEntries_Rec">Un file JSON di voci di menu, nel formato di %LOCALAPPDATA%\Henkan\presets.json, ad esempio su una condivisione leggibile da tutti. Funzionano le variabili d'ambiente. Queste voci vengono aggiunte una volta alle voci di ciascuno. Si possono modificare o eliminare, e una voce eliminata non viene aggiunta di nuovo. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="DisableOwnMenuEntries">Offrire solo le voci di menu impostate dai criteri</string>
+      <string id="DisableOwnMenuEntries_Explain">Il menu di Esplora file mostra solo le voci del criterio fisso Voci di menu. Le voci proprie restano ma non vengono mostrate, e non se ne possono aggiungere o modificare.</string>
+      <string id="DisableCustomTools">Consentire solo gli strumenti inclusi in Henkan</string>
+      <string id="DisableCustomTools_Explain">Le definizioni di strumenti scritte dagli utenti, in %LOCALAPPDATA%\Henkan\backends, non vengono caricate e non se ne possono aggiungere.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="MaxParallelConversions"><decimalTextBox refId="MaxParallelConversions" spinStep="1">Conversioni</decimalTextBox></presentation>
+      <presentation id="DefaultOutputPath"><textBox refId="DefaultOutputPath"><label>Modello di percorso</label></textBox></presentation>
+      <presentation id="DefaultConflict"><dropdownList refId="DefaultConflict" noSort="true" /></presentation>
+      <presentation id="ProgressDisplay"><dropdownList refId="ProgressDisplay" noSort="true" /></presentation>
+      <presentation id="ToastCorner"><dropdownList refId="ToastCorner" noSort="true" /></presentation>
+      <presentation id="ProgressDelay"><decimalTextBox refId="ProgressDelay" spinStep="1">Millisecondi</decimalTextBox></presentation>
+      <presentation id="ToastLinger"><decimalTextBox refId="ToastLinger" spinStep="1">Millisecondi</decimalTextBox></presentation>
+      <presentation id="Theme"><dropdownList refId="Theme" noSort="true" /></presentation>
+      <presentation id="ToolPaths"><multiTextBox refId="ToolPaths">Strumenti, uno per riga come strumento=percorso</multiTextBox></presentation>
+      <presentation id="MenuEntries"><textBox refId="MenuEntries"><label>File</label></textBox></presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

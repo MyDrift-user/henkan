@@ -36,6 +36,17 @@ public static class Cli
 
         try
         {
+            // Before anything reads the settings, so an older install's ones are
+            // not hidden behind the defaults a first read would write.
+            PackagedData.MoveToRealFolder();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"warning: could not copy the earlier settings: {ex.Message}");
+        }
+
+        try
+        {
             return command switch
             {
                 "backends" => await Commands.BackendsAsync(options),
@@ -70,7 +81,10 @@ public static class Cli
             backendId => settings.Current.ToolPaths.TryGetValue(backendId, out string? path) ? path : null,
             options.GetAll("tools"));
 
-        var registry = new BackendRegistry(locator, HenkanPaths.BackendsDirectory);
+        var registry = new BackendRegistry(locator, HenkanPaths.BackendsDirectory)
+        {
+            BuiltInOnly = settings.Policy.DisableCustomTools,
+        };
         await registry.ReloadAsync();
 
         foreach (BackendLoadProblem problem in registry.Problems)

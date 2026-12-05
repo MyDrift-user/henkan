@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>Henkan</displayName>
+  <description>Henkan</description>
+  <resources>
+    <stringTable>
+      <string id="SUPPORTED">Henkan on Windows 10 and 11</string>
+      <string id="Henkan">Henkan</string>
+      <string id="CatFixed">Fixed settings (people cannot change them)</string>
+      <string id="CatRecommended">Default settings (people can change them)</string>
+      <string id="MaxParallelConversions">Conversions running at the same time</string>
+      <string id="MaxParallelConversions_Fixed">How many files are converted at once, from 1 to 64. Without a value, half the logical processors. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="MaxParallelConversions_Rec">How many files are converted at once, from 1 to 64. Without a value, half the logical processors. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="DefaultOutputPath">Where results go, for new menu entries</string>
+      <string id="DefaultOutputPath_Fixed">A path template for menu entries created from now on, such as {inputDir}\converted\{inputName}.{outputExt}. {inputDir}, {inputName}, {inputExt} and {outputExt} work. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="DefaultOutputPath_Rec">A path template for menu entries created from now on, such as {inputDir}\converted\{inputName}.{outputExt}. {inputDir}, {inputName}, {inputExt} and {outputExt} work. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="DefaultConflict">When the result already exists, for new menu entries</string>
+      <string id="DefaultConflict_Fixed">What a menu entry created from now on does when a file of the result's name is already there. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="DefaultConflict_Rec">What a menu entry created from now on does when a file of the result's name is already there. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="DefaultConflict_0">Rename with a number</string>
+      <string id="DefaultConflict_1">Overwrite</string>
+      <string id="DefaultConflict_2">Skip the file</string>
+      <string id="DefaultConflict_3">Report an error</string>
+      <string id="WriteJobLogs">Write a log file for every conversion</string>
+      <string id="WriteJobLogs_Fixed">Each conversion writes what its tool printed to %LOCALAPPDATA%\Henkan\logs\jobs. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="WriteJobLogs_Rec">Each conversion writes what its tool printed to %LOCALAPPDATA%\Henkan\logs\jobs. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="ProgressDisplay">Show progress as</string>
+      <string id="ProgressDisplay_Fixed">How a conversion started from the Explorer menu reports itself. A failure is always shown. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="ProgressDisplay_Rec">How a conversion started from the Explorer menu reports itself. A failure is always shown. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="ProgressDisplay_0">Stacked cards in a screen corner</string>
+      <string id="ProgressDisplay_1">A floating window</string>
+      <string id="ProgressDisplay_2">A Windows notification</string>
+      <string id="ProgressDisplay_3">Nothing, unless it fails</string>
+      <string id="ToastCorner">Corner the cards stack in</string>
+      <string id="ToastCorner_Fixed">Where the progress cards appear. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="ToastCorner_Rec">Where the progress cards appear. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="ToastCorner_0">Top left</string>
+      <string id="ToastCorner_1">Top right</string>
+      <string id="ToastCorner_2">Bottom left</string>
+      <string id="ToastCorner_3">Bottom right</string>
+      <string id="ProgressDelay">Wait before showing progress (milliseconds)</string>
+      <string id="ProgressDelay_Fixed">A conversion that finishes within this time is never shown. From 0 to 10000, 600 without a value. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="ProgressDelay_Rec">A conversion that finishes within this time is never shown. From 0 to 10000, 600 without a value. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="ToastLinger">Keep a finished card up for (milliseconds)</string>
+      <string id="ToastLinger_Fixed">From 500 to 60000, 2500 without a value. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="ToastLinger_Rec">From 500 to 60000, 2500 without a value. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="StayOpenWhenFinished">Keep progress up until dismissed, even when everything worked</string>
+      <string id="StayOpenWhenFinished_Fixed">A failure always stays until it is dismissed. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="StayOpenWhenFinished_Rec">A failure always stays until it is dismissed. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="Theme">Theme</string>
+      <string id="Theme_Fixed">Light or dark, or as Windows is set. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="Theme_Rec">Light or dark, or as Windows is set. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="Theme_0">Follow Windows</string>
+      <string id="Theme_1">Dark</string>
+      <string id="Theme_2">Light</string>
+      <string id="ToolPaths">Where the tools are</string>
+      <string id="ToolPaths_Fixed">One line per tool, tool=path, such as libreoffice=C:\Program Files\LibreOffice\program\soffice.exe. Tools: ffmpeg, ghostscript, sevenzip, libreoffice, or the id of a tool someone added. Environment variables work. A path set here beats the copy that comes with Henkan and the one on PATH. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="ToolPaths_Rec">One line per tool, tool=path, such as libreoffice=C:\Program Files\LibreOffice\program\soffice.exe. Tools: ffmpeg, ghostscript, sevenzip, libreoffice, or the id of a tool someone added. Environment variables work. A path set here beats the copy that comes with Henkan and the one on PATH. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="MenuEntries">Menu entries</string>
+      <string id="MenuEntries_Fixed">A JSON file of menu entries, in the format of %LOCALAPPDATA%\Henkan\presets.json, such as on a share everyone can read. Environment variables work. Everyone gets these entries in their Explorer menu, locked. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="MenuEntries_Rec">A JSON file of menu entries, in the format of %LOCALAPPDATA%\Henkan\presets.json, such as on a share everyone can read. Environment variables work. These entries are added once to each person's own entries. They can change or delete them, and one they delete is not added again. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="DisableOwnMenuEntries">Offer only the menu entries set by policy</string>
+      <string id="DisableOwnMenuEntries_Explain">The Explorer menu shows only the entries of the fixed Menu entries policy. People's own entries are kept but not shown, and none can be added or changed.</string>
+      <string id="DisableCustomTools">Allow only the tools that come with Henkan</string>
+      <string id="DisableCustomTools_Explain">Tool definitions people wrote, in %LOCALAPPDATA%\Henkan\backends, are not loaded, and none can be added.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="MaxParallelConversions"><decimalTextBox refId="MaxParallelConversions" spinStep="1">Conversions</decimalTextBox></presentation>
+      <presentation id="DefaultOutputPath"><textBox refId="DefaultOutputPath"><label>Path template</label></textBox></presentation>
+      <presentation id="DefaultConflict"><dropdownList refId="DefaultConflict" noSort="true" /></presentation>
+      <presentation id="ProgressDisplay"><dropdownList refId="ProgressDisplay" noSort="true" /></presentation>
+      <presentation id="ToastCorner"><dropdownList refId="ToastCorner" noSort="true" /></presentation>
+      <presentation id="ProgressDelay"><decimalTextBox refId="ProgressDelay" spinStep="1">Milliseconds</decimalTextBox></presentation>
+      <presentation id="ToastLinger"><decimalTextBox refId="ToastLinger" spinStep="1">Milliseconds</decimalTextBox></presentation>
+      <presentation id="Theme"><dropdownList refId="Theme" noSort="true" /></presentation>
+      <presentation id="ToolPaths"><multiTextBox refId="ToolPaths">Tools, one per line as tool=path</multiTextBox></presentation>
+      <presentation id="MenuEntries"><textBox refId="MenuEntries"><label>File</label></textBox></presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>
