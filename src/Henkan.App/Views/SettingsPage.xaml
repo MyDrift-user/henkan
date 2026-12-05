@@ -298,7 +298,7 @@
                                     <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" Foreground="{x:Bind Brush}" VerticalAlignment="Top" Margin="0,2,0,0" />
                                     <StackPanel Grid.Column="1" Spacing="2">
                                         <TextBlock Text="{x:Bind Name}" />
-                                        <TextBlock Text="{x:Bind Detail}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Bind Detail}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" ToolTipService.ToolTip="{x:Bind Tip}" />
                                     </StackPanel>
                                     <HyperlinkButton
                                         Grid.Column="2"

@@ -317,6 +317,14 @@
                     <FontIcon Glyph="&#xE838;" FontSize="14" />
                 </Button>
                 <ProgressRing IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Width="20" Height="20" />
+                <!-- Tool files that could not be loaded; what went wrong is in the tooltip. -->
+                <FontIcon
+                    Glyph="&#xE7BA;"
+                    FontSize="16"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                    ToolTipService.ToolTip="{x:Bind local:ConversionsPage.Tip(ViewModel.ProblemText), Mode=OneWay}"
+                    Visibility="{x:Bind local:ConversionsPage.TextShown(ViewModel.ProblemText, ViewModel.HasProblems), Mode=OneWay}" />
             </StackPanel>
 
             <TreeView
@@ -327,13 +335,6 @@
                 ItemTemplate="{StaticResource NodeTemplate}"
                 SelectionChanged="OnTreeSelectionChanged" />
 
-            <ItemsControl Grid.Row="2" ItemsSource="{x:Bind ViewModel.Problems}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="x:String">
-                        <InfoBar IsOpen="True" Severity="Warning" Message="{x:Bind}" IsClosable="False" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
         </Grid>
 
         <!-- The editor -->
@@ -360,6 +361,13 @@
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             ToolTipService.ToolTip="Managed by your organization"
                             Visibility="{x:Bind local:ConversionsPage.Shown(ViewModel.EntryLocked, ViewModel.ShowsEntry), Mode=OneWay}" />
+                        <FontIcon
+                            Glyph="&#xE7BA;"
+                            FontSize="14"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                            ToolTipService.ToolTip="{x:Bind local:ConversionsPage.Tip(ViewModel.EntryWarning), Mode=OneWay}"
+                            Visibility="{x:Bind local:ConversionsPage.TextShown(ViewModel.EntryWarning, ViewModel.ShowsEntry), Mode=OneWay}" />
                     </StackPanel>
                     <TextBlock Text="{x:Bind ViewModel.HeaderDetail, Mode=OneWay}" Style="{StaticResource CaptionStyle}" IsTextSelectionEnabled="True" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind local:ConversionsPage.Tip(ViewModel.HeaderDetail), Mode=OneWay}" />
                 </StackPanel>
@@ -381,17 +389,10 @@
                 </SelectorBar>
             </Grid>
 
-            <InfoBar
-                Grid.Row="1"
-                IsOpen="True"
-                IsClosable="False"
-                Severity="Informational"
-                Title="Ships with Henkan"
-                Message="Change anything here, then save it as a copy of your own. The original stays as it is, and your menu entries move to the copy."
-                Visibility="{x:Bind ViewModel.ShowsBuiltInNote, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
 
             <ScrollViewer Grid.Row="2" Visibility="{x:Bind ViewModel.ShowsTool, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel Spacing="12" Padding="0,0,16,0" MaxWidth="1000" HorizontalAlignment="Stretch">
+                    <ContentControl HorizontalContentAlignment="Stretch" IsTabStop="False" IsEnabled="{x:Bind ViewModel.CanEditDefinition, Mode=OneWay}">
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="12">
                             <TextBlock Text="What it is" FontWeight="SemiBold" />
@@ -421,10 +422,13 @@
                                 Width="260" />
                         </StackPanel>
                     </Border>
+                    </ContentControl>
 
                     <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.Draft.NeedsExecutable, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Spacing="12">
                             <TextBlock Text="The tool it runs" FontWeight="SemiBold" />
+                            <ContentControl HorizontalContentAlignment="Stretch" IsTabStop="False" IsEnabled="{x:Bind ViewModel.CanEditDefinition, Mode=OneWay}">
+                            <StackPanel Spacing="12">
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -450,6 +454,8 @@
                                 <TextBox Grid.Column="2" Header="Exit codes that mean success" Text="{x:Bind ViewModel.Draft.SuccessExitCodes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             </Grid>
                             <TextBox Header="Website" Text="{x:Bind ViewModel.Draft.HomepageUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            </ContentControl>
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Content="Choose its program" Command="{x:Bind ViewModel.SetExecutableCommand}" />
                                 <Button Content="Find it automatically" Command="{x:Bind ViewModel.ClearExecutableCommand}" />
@@ -458,6 +464,7 @@
                         </StackPanel>
                     </Border>
 
+                    <ContentControl HorizontalContentAlignment="Stretch" IsTabStop="False" IsEnabled="{x:Bind ViewModel.CanEditDefinition, Mode=OneWay}">
                     <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.Draft.IsProcess, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Spacing="8">
                             <TextBlock
@@ -478,7 +485,9 @@
                             <ItemsControl ItemsSource="{x:Bind ViewModel.Draft.ArgumentSuffix, Mode=OneWay}" ItemTemplate="{StaticResource FragmentTemplate}" />
                         </StackPanel>
                     </Border>
+                    </ContentControl>
 
+                    <ContentControl HorizontalContentAlignment="Stretch" IsTabStop="False" IsEnabled="{x:Bind ViewModel.CanEditDefinition, Mode=OneWay}">
                     <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.Draft.IsProcess, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Spacing="12">
                             <TextBlock
@@ -505,11 +514,13 @@
                                 IsChecked="{x:Bind ViewModel.Draft.UsesTemporaryDirectory, Mode=TwoWay}" />
                         </StackPanel>
                     </Border>
+                    </ContentControl>
                 </StackPanel>
             </ScrollViewer>
 
             <ScrollViewer Grid.Row="2" Visibility="{x:Bind ViewModel.ShowsShared, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel Spacing="8" Padding="0,0,16,0" MaxWidth="1000" HorizontalAlignment="Stretch">
+                    <ContentControl HorizontalContentAlignment="Stretch" IsTabStop="False" IsEnabled="{x:Bind ViewModel.CanEditDefinition, Mode=OneWay}">
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="8">
                             <Grid ColumnSpacing="16">
@@ -527,17 +538,12 @@
                             <ItemsControl ItemsSource="{x:Bind ViewModel.Draft.SharedOptions, Mode=OneWay}" ItemTemplate="{StaticResource OptionTemplate}" />
                         </StackPanel>
                     </Border>
+                    </ContentControl>
                 </StackPanel>
             </ScrollViewer>
 
             <ScrollViewer Grid.Row="2" Visibility="{x:Bind ViewModel.ShowsEntry, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel Spacing="12" Padding="0,0,16,0" MaxWidth="1000" HorizontalAlignment="Stretch">
-                    <InfoBar
-                        IsOpen="True"
-                        IsClosable="False"
-                        Severity="Warning"
-                        Message="{x:Bind ViewModel.EntryWarning, Mode=OneWay}"
-                        Visibility="{x:Bind ViewModel.EntryWarning, Mode=OneWay, Converter={StaticResource NullToVisibility}}" />
 
                     <!-- Disabled as a whole while the entry is managed by a policy. -->
                     <ContentControl
@@ -626,6 +632,7 @@
 
             <ScrollViewer Grid.Row="2" Visibility="{x:Bind ViewModel.ShowsDefinition, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Spacing="12" Padding="0,0,16,0" MaxWidth="1000" HorizontalAlignment="Stretch">
+                        <ContentControl HorizontalContentAlignment="Stretch" IsTabStop="False" IsEnabled="{x:Bind ViewModel.CanEditDefinition, Mode=OneWay}">
                         <Border Style="{StaticResource CardStyle}">
                             <StackPanel Spacing="12">
                                 <Grid ColumnSpacing="8">
@@ -658,7 +665,9 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        </ContentControl>
 
+                        <ContentControl HorizontalContentAlignment="Stretch" IsTabStop="False" IsEnabled="{x:Bind ViewModel.CanEditDefinition, Mode=OneWay}">
                         <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.Draft.IsProcess, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel Spacing="8">
                                 <Grid ColumnSpacing="16">
@@ -674,13 +683,14 @@
                                     <Button Grid.Column="1" VerticalAlignment="Top" Content="Add" Command="{x:Bind ViewModel.AddFragmentCommand}" CommandParameter="{x:Bind ViewModel.SelectedTarget.Arguments, Mode=OneWay}" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedTarget.Arguments, Mode=OneWay}" ItemTemplate="{StaticResource FragmentTemplate}" />
-                                <TextBlock Text="With every option at its default, this runs:" Style="{StaticResource CaptionStyle}" Margin="0,8,0,0" />
-                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="4" Padding="10,8">
+                                <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="4" Padding="10,8" Margin="0,8,0,0" ToolTipService.ToolTip="What it runs with every option at its default">
                                     <TextBlock Text="{x:Bind ViewModel.CommandPreview, Mode=OneWay}" Style="{StaticResource MonospaceStyle}" />
                                 </Border>
                             </StackPanel>
                         </Border>
+                        </ContentControl>
 
+                        <ContentControl HorizontalContentAlignment="Stretch" IsTabStop="False" IsEnabled="{x:Bind ViewModel.CanEditDefinition, Mode=OneWay}">
                         <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.Draft.UsesOperation, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel Spacing="12">
                                 <TextBlock Text="Built-in operation" FontWeight="SemiBold" />
@@ -698,7 +708,9 @@
                                 <HyperlinkButton Content="Every operation and setting" NavigateUri="https://github.com/MyDrift-user/henkan/blob/main/docs/backends.md" Padding="0" />
                             </StackPanel>
                         </Border>
+                        </ContentControl>
 
+                        <ContentControl HorizontalContentAlignment="Stretch" IsTabStop="False" IsEnabled="{x:Bind ViewModel.CanEditDefinition, Mode=OneWay}">
                         <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.Draft.IsPipeline, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel Spacing="8">
                                 <Grid ColumnSpacing="16">
@@ -716,7 +728,9 @@
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedTarget.Steps, Mode=OneWay}" ItemTemplate="{StaticResource StepTemplate}" />
                             </StackPanel>
                         </Border>
+                        </ContentControl>
 
+                        <ContentControl HorizontalContentAlignment="Stretch" IsTabStop="False" IsEnabled="{x:Bind ViewModel.CanEditDefinition, Mode=OneWay}">
                         <Border Style="{StaticResource CardStyle}">
                             <StackPanel Spacing="8">
                                 <Grid ColumnSpacing="16">
@@ -734,6 +748,7 @@
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedTarget.Options, Mode=OneWay}" ItemTemplate="{StaticResource OptionTemplate}" />
                             </StackPanel>
                         </Border>
+                        </ContentControl>
                     </StackPanel>
             </ScrollViewer>
 

@@ -65,11 +65,6 @@ public sealed class OptionEditor : UserControl
 
         if (this.schema.Count == 0)
         {
-            this.root.Children.Add(new TextBlock
-            {
-                Text = "This target has no options.",
-                Style = (Style)Application.Current.Resources["CaptionStyle"],
-            });
             this.suppressEvents = false;
             return;
         }
@@ -138,16 +133,12 @@ public sealed class OptionEditor : UserControl
         editor.HorizontalAlignment = HorizontalAlignment.Stretch;
         editor.MinWidth = 220;
 
-        var label = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-        label.Children.Add(new TextBlock { Text = option.Label, TextWrapping = TextWrapping.Wrap });
+        var label = new TextBlock { Text = option.Label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
 
+        // What an option does goes in its tooltip rather than under it.
         if (!string.IsNullOrWhiteSpace(option.Description))
         {
-            label.Children.Add(new TextBlock
-            {
-                Text = option.Description,
-                Style = (Style)Application.Current.Resources["CaptionStyle"],
-            });
+            ToolTipService.SetToolTip(label, option.Description);
         }
 
         var grid = new Grid { ColumnSpacing = 16, Padding = new Thickness(0, 8, 0, 8) };

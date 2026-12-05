@@ -92,7 +92,18 @@ public sealed partial class ConversionsViewModel : ObservableObject
 
     public ObservableCollection<ConversionNode> Nodes { get; } = [];
 
-    public ObservableCollection<string> Problems { get; } = [];
+    /// <summary>Tool files that could not be loaded, one per line, for a tooltip.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProblems))]
+    public partial string ProblemText { get; set; } = string.Empty;
+
+    public bool HasProblems => this.ProblemText.Length > 0;
+
+    /// <summary>
+    /// False while a policy allows only the built-in tools: a definition could
+    /// then never be saved, not even as a copy, so it is shown read-only.
+    /// </summary>
+    public bool CanEditDefinition => !ToolsLocked;
 
     // ---------------------------------------------------------------- selection
 
@@ -312,12 +323,12 @@ public sealed partial class ConversionsViewModel : ObservableObject
             }
         }
 
-        this.Problems.Clear();
+        this.ProblemText = string.Join(
+            Environment.NewLine,
+            AppServices.Registry.Problems.Select(problem => $"{Path.GetFileName(problem.Source)}: {problem.Message}"));
 
-        foreach (BackendLoadProblem problem in AppServices.Registry.Problems)
-        {
-            this.Problems.Add($"{Path.GetFileName(problem.Source)}: {problem.Message}");
-        }
+        // A policy may have changed what can be edited.
+        this.OnPropertyChanged(nameof(this.CanEditDefinition));
 
         this.BuildTree();
         this.Watch();
@@ -868,7 +879,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
         this.SelectConversion(state, copy, definition: true);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanEditDefinition))]
     private void MoveConversion(string direction)
     {
         if (this.CurrentTool is not { } state || this.SelectedNode is not { Kind: NodeKind.Conversion, Target: { } target })
