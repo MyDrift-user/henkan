@@ -5,6 +5,15 @@ namespace Henkan.Core.Tests;
 
 public class FormatFamilyTests
 {
+    [Theory]
+    [InlineData("$audio, $video", "audio and video")]
+    [InlineData("$video, gif, apng, webp", "video, GIF, APNG and WEBP")]
+    [InlineData("*", "any file")]
+    [InlineData("", "any file")]
+    [InlineData("$postscript", "PDF and PostScript")]
+    public void ListsReadAsWords(string tokens, string expected) =>
+        Assert.Equal(expected, FormatFamilies.Describe(tokens));
+
     [Fact]
     public void ExpandsAFamilyToItsMembers()
     {

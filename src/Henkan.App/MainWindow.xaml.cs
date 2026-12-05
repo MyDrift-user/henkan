@@ -24,16 +24,38 @@ public sealed partial class MainWindow : Window
         this.ExtendsContentIntoTitleBar = true;
         this.SetTitleBar(this.AppTitleBar);
         this.AppWindow.SetIcon("Assets/Henkan.ico");
-        this.AppWindow.Resize(new SizeInt32(1100, 760));
+        this.PlaceOnScreen();
 
         if (this.AppWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.PreferredMinimumWidth = 760;
-            presenter.PreferredMinimumHeight = 520;
+            presenter.PreferredMinimumWidth = 560;
+            presenter.PreferredMinimumHeight = 480;
         }
 
         this.Navigation.SelectedItem = this.Navigation.MenuItems[0];
     }
+
+    /// <summary>
+    /// Opens at 1100 by 760 at the display's scale, made smaller to fit a small
+    /// screen, and centred on it rather than hanging off its edge.
+    /// </summary>
+    private void PlaceOnScreen()
+    {
+        double scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96d;
+        RectInt32 work = DisplayArea.GetFromWindowId(this.AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
+
+        int width = Math.Min((int)(1100 * scale), work.Width);
+        int height = Math.Min((int)(760 * scale), work.Height);
+
+        this.AppWindow.MoveAndResize(new RectInt32(
+            work.X + ((work.Width - width) / 2),
+            work.Y + ((work.Height - height) / 2),
+            width,
+            height));
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint hwnd);
 
     public void BringToFront()
     {

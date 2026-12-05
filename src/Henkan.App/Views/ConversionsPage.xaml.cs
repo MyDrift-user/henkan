@@ -24,6 +24,14 @@ public sealed partial class ConversionsPage : Page
     /// <summary>A tool that is not installed, and what belongs to it, is drawn faded.</summary>
     public static double Dimmed(bool available) => available ? 1.0 : 0.45;
 
+    public static bool Not(bool value) => !value;
+
+    public static Microsoft.UI.Xaml.Visibility Shown(bool first, bool second) =>
+        first && second ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
+
+    /// <summary>A tooltip only when there is something to say: an empty one still opens.</summary>
+    public static object? Tip(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
+
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         switch (e.PropertyName)

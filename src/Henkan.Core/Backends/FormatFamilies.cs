@@ -147,6 +147,38 @@ public static class FormatFamilies
         return false;
     }
 
+    /// <summary>
+    /// A list of tokens as words for people: <c>$audio, $video, gif</c> reads
+    /// "audio, video and GIF", and <c>*</c> reads "any file".
+    /// </summary>
+    public static string Describe(string tokens)
+    {
+        List<string> words = [.. (tokens ?? string.Empty)
+            .Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(token => token == Any ? "any file" : IsFamily(token) ? FamilyWord(token[1..]) : Normalise(token).ToUpperInvariant())
+            .Distinct()];
+
+        return words.Count switch
+        {
+            0 => "any file",
+            1 => words[0],
+            _ => string.Join(", ", words[..^1]) + " and " + words[^1],
+        };
+    }
+
+    private static string FamilyWord(string name) => name.ToLowerInvariant() switch
+    {
+        "image" => "images",
+        "raw" => "camera raw",
+        "text" => "text documents",
+        "spreadsheet" => "spreadsheets",
+        "presentation" => "presentations",
+        "postscript" => "PDF and PostScript",
+        "archive" => "archives",
+        "document" => "documents",
+        string other => other,
+    };
+
     /// <summary>Strips a leading dot and lower-cases, which is how extensions are compared throughout.</summary>
     public static string Normalise(string extension) =>
         string.IsNullOrEmpty(extension) ? string.Empty : extension.TrimStart('.').ToLowerInvariant();

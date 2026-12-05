@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Henkan.Core.Backends;
 using Henkan.Core.Backends.Editing;
 
 namespace Henkan.App.ViewModels;
@@ -62,10 +63,14 @@ public sealed partial class ConversionNode : ObservableObject
 
     public bool IsVariant => this.Kind == NodeKind.Variant;
 
+    /// <summary>An entry an administrator deploys, shown with a lock.</summary>
+    public bool IsManaged { get; private init; }
+
     public string Glyph => this.Kind switch
     {
         NodeKind.Tool => "\uE90F",
         NodeKind.Conversion => "\uE8AB",
+        NodeKind.Variant when this.IsManaged => "\uE72E",
         NodeKind.Variant => "\uE8EC",
         _ => "\uE7BA",
     };
@@ -85,11 +90,12 @@ public sealed partial class ConversionNode : ObservableObject
         return node;
     }
 
-    public static ConversionNode ForVariant(string backendId, string presetId, string title) => new(NodeKind.Variant, backendId)
+    public static ConversionNode ForVariant(string backendId, string presetId, string title, bool managed = false) => new(NodeKind.Variant, backendId)
     {
         PresetId = presetId,
         Title = title,
-        Subtitle = "Variant",
+        Subtitle = managed ? "Set by your organization" : "Variant",
+        IsManaged = managed,
     };
 
     public static ConversionNode ForOrphans() => new(NodeKind.Orphans, string.Empty)
@@ -120,7 +126,7 @@ public sealed partial class ConversionNode : ObservableObject
         if (this.Target is { } target)
         {
             this.Title = string.IsNullOrWhiteSpace(target.Label) ? target.Id : target.Label;
-            this.Subtitle = $"{target.Category} from {target.InputExtensions}";
+            this.Subtitle = $"{target.Category} from {FormatFamilies.Describe(target.InputExtensions)}";
         }
     }
 }

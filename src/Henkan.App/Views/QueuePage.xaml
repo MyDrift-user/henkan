@@ -29,29 +29,22 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <StackPanel>
-                <TextBlock Text="Queue" Style="{StaticResource PageTitleStyle}" />
-                <TextBlock Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Style="{StaticResource PageSubtitleStyle}" />
-            </StackPanel>
+            <TextBlock Text="Queue" Style="{StaticResource PageTitleStyle}" />
 
             <Button Grid.Column="1" Content="Cancel all" VerticalAlignment="Center" Command="{x:Bind ViewModel.CancelAllCommand}" />
             <Button Grid.Column="2" Content="Clear finished" VerticalAlignment="Center" Command="{x:Bind ViewModel.ClearFinishedCommand}" />
         </Grid>
 
         <!-- Nothing has run yet -->
-        <StackPanel
+        <FontIcon
             Grid.Row="1"
-            Spacing="8"
+            Glyph="&#xE8AB;"
+            FontSize="40"
+            Opacity="0.35"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
-            Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
-            <FontIcon Glyph="&#xE8AB;" FontSize="32" Opacity="0.5" />
-            <TextBlock Text="Nothing has been converted yet." HorizontalAlignment="Center" />
-            <TextBlock
-                Text="Right-click files in Explorer and pick a conversion under Henkan."
-                Style="{StaticResource CaptionStyle}"
-                HorizontalAlignment="Center" />
-        </StackPanel>
+            ToolTipService.ToolTip="Right-click files in Explorer and pick a conversion under Henkan. They are listed here."
+            Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
 
         <ListView
             Grid.Row="1"

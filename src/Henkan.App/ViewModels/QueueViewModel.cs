@@ -15,13 +15,11 @@ namespace Henkan.App.ViewModels;
 /// Conversions are started from the Explorer menu, so this is a record rather
 /// than a control panel. It keeps failures in view until they are cleared,
 /// because a failure noticed a day later is still better than one never noticed.
+/// Each job shows its own state, so the page has no summary line of its own.
 /// </remarks>
 public sealed partial class QueueViewModel : ObservableObject
 {
     private readonly DispatcherQueue dispatcher = DispatcherQueue.GetForCurrentThread();
-
-    [ObservableProperty]
-    public partial string StatusMessage { get; set; } = string.Empty;
 
     public QueueViewModel()
     {
@@ -34,13 +32,17 @@ public sealed partial class QueueViewModel : ObservableObject
 
     public bool IsEmpty => this.Jobs.Count == 0;
 
+    private bool AnyRunning => this.Jobs.Any(j => !j.IsFinished);
+
+    private bool AnyFinished => this.Jobs.Any(j => j.IsFinished);
+
     [RelayCommand]
     private void CancelJob(ConversionJob job) => AppServices.Queue.Cancel(job);
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(AnyRunning))]
     private void CancelAll() => AppServices.Queue.CancelAll();
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(AnyFinished))]
     private void ClearFinished() => AppServices.Queue.ClearFinished();
 
     [RelayCommand]
@@ -50,7 +52,7 @@ public sealed partial class QueueViewModel : ObservableObject
 
         if (job.OutputPath is null || !File.Exists(job.OutputPath))
         {
-            this.StatusMessage = "There is no output file to open.";
+            ErrorReport.Show(App.Current.Window, "Nothing to open", "The result of this conversion is not there any more.");
             return;
         }
 
@@ -78,42 +80,14 @@ public sealed partial class QueueViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or FileNotFoundException)
         {
-            this.StatusMessage = $"Could not {what}: {ex.Message}";
-            ErrorReport.Log(ex, $"Could not {what}");
+            ErrorReport.Show(App.Current.Window, $"Could not {what}", ex.Message, ex);
         }
     }
 
     private void Refresh()
     {
         this.OnPropertyChanged(nameof(this.IsEmpty));
-
-        int failed = this.Jobs.Count(j => j.State == ConversionState.Failed);
-        int skipped = this.Jobs.Count(j => j.State == ConversionState.Skipped);
-        int done = this.Jobs.Count(j => j.State == ConversionState.Succeeded);
-        int running = this.Jobs.Count(j => !j.IsFinished);
-
-        var parts = new List<string>();
-
-        if (running > 0)
-        {
-            parts.Add($"{running} in flight");
-        }
-
-        if (done > 0)
-        {
-            parts.Add($"{done} converted");
-        }
-
-        if (failed > 0)
-        {
-            parts.Add($"{failed} failed");
-        }
-
-        if (skipped > 0)
-        {
-            parts.Add($"{skipped} skipped");
-        }
-
-        this.StatusMessage = string.Join(", ", parts);
+        this.CancelAllCommand.NotifyCanExecuteChanged();
+        this.ClearFinishedCommand.NotifyCanExecuteChanged();
     }
 }

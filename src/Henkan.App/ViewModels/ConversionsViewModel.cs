@@ -63,7 +63,17 @@ public sealed partial class ConversionsViewModel : ObservableObject
 
     public ConversionsViewModel()
     {
-        AppServices.BackendsChanged += (_, _) => this.Refresh();
+        AppServices.BackendsChanged += (_, _) =>
+        {
+            // A policy may have brought or taken managed entries. Unsaved edits
+            // are kept; they are picked up again after the next save.
+            if (!this.IsDirty)
+            {
+                this.LoadEntries();
+            }
+
+            this.Refresh();
+        };
 
         // The forms have dozens of fields in nested lists, and wiring a change
         // handler to each of them is a lot of machinery for two readouts. Half a
@@ -90,13 +100,27 @@ public sealed partial class ConversionsViewModel : ObservableObject
     [NotifyPropertyChangedFor(
         nameof(ShowsTool), nameof(ShowsShared), nameof(ShowsEntry), nameof(ShowsDefinition),
         nameof(ShowsToolTabs), nameof(ShowsConversionTabs), nameof(ShowsBuiltInNote), nameof(HasNode))]
-    [NotifyCanExecuteChangedFor(nameof(DeleteCommand), nameof(AddVariantCommand), nameof(AddConversionCommand))]
+    [NotifyCanExecuteChangedFor(
+        nameof(DeleteCommand), nameof(AddVariantCommand), nameof(AddConversionCommand), nameof(DuplicateConversionCommand),
+        nameof(NewToolCommand), nameof(MoveConversionCommand), nameof(CopyToMineCommand))]
     public partial ConversionNode? SelectedNode { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanEdit), nameof(CanCopy), nameof(ShowsBuiltInNote))]
-    [NotifyCanExecuteChangedFor(nameof(CopyToMineCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopyToMineCommand), nameof(SetExecutableCommand), nameof(ClearExecutableCommand))]
     public partial BackendRow? Selected { get; set; }
+
+    /// <summary>
+    /// The entry on screen cannot be changed: an administrator deploys it, or a
+    /// policy allows no entries of one's own.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool EntryLocked { get; set; }
+
+    /// <summary>A policy allows only the tools that come with Henkan.</summary>
+    private static bool ToolsLocked => AppServices.Settings.Policy.DisableCustomTools;
+
+    private static bool OwnEntriesLocked => AppServices.Presets.OwnLocked;
 
     [ObservableProperty]
     public partial BackendDraft? Draft { get; set; }
@@ -107,11 +131,13 @@ public sealed partial class ConversionsViewModel : ObservableObject
     /// <summary>For a tool: 0 is the tool itself, 1 the options every conversion shares.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsTool), nameof(ShowsShared), nameof(ShowsBuiltInNote))]
+    [NotifyCanExecuteChangedFor(nameof(CopyToMineCommand))]
     public partial int ToolSection { get; set; }
 
     /// <summary>For a conversion: 0 is its menu entry, 1 how it converts.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsEntry), nameof(ShowsDefinition), nameof(ShowsBuiltInNote))]
+    [NotifyCanExecuteChangedFor(nameof(CopyToMineCommand))]
     public partial int ConversionSection { get; set; }
 
     [ObservableProperty]
@@ -142,7 +168,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
     /// <summary>Only a file of your own is saved in place; a shipped one is copied first.</summary>
     public bool CanEdit => this.Selected?.IsUserFile == true;
 
-    public bool CanCopy => this.Selected?.IsBuiltIn == true;
+    public bool CanCopy => this.Selected?.IsBuiltIn == true && !ToolsLocked;
 
     // ------------------------------------------------------------------ status
 
@@ -253,6 +279,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
         this.HeaderDetail = value?.Kind switch
         {
             NodeKind.Tool or NodeKind.Conversion => state?.Row.Status ?? string.Empty,
+            NodeKind.Variant when value.IsManaged => "Set by your organization",
             NodeKind.Variant when state is not null && this.SelectedTarget is { } target => $"A variant of {target.Label}, in {state.Draft.Name}",
             _ => string.Empty,
         };
@@ -321,13 +348,8 @@ public sealed partial class ConversionsViewModel : ObservableObject
         {
             string id = state.Row.Definition.Id;
             bool available = state.Row.IsAvailable;
-            int count = state.Draft.Targets.Count;
 
-            ConversionNode tool = ConversionNode.ForTool(
-                id,
-                state.Draft.Name,
-                $"{count} conversion{(count == 1 ? string.Empty : "s")}  ·  {state.Row.Origin}",
-                available);
+            ConversionNode tool = ConversionNode.ForTool(id, state.Draft.Name, state.Row.Origin, available);
 
             tool.IsExpanded = expanded.Contains(id);
 
@@ -343,7 +365,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
 
                 foreach (Preset variant in PresetList.VariantsOf(this.entries, key))
                 {
-                    ConversionNode child = ConversionNode.ForVariant(id, variant.Id, variant.Name);
+                    ConversionNode child = ConversionNode.ForVariant(id, variant.Id, variant.Name, variant.IsManaged);
                     child.IsOnMenu = variant.ShowInContextMenu;
                     child.IsAvailable = available;
                     conversion.Children.Add(child);
@@ -364,7 +386,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
 
             foreach (Preset orphan in orphans)
             {
-                ConversionNode child = ConversionNode.ForVariant(PresetList.BackendOf(orphan.TargetKey), orphan.Id, orphan.Name);
+                ConversionNode child = ConversionNode.ForVariant(PresetList.BackendOf(orphan.TargetKey), orphan.Id, orphan.Name, orphan.IsManaged);
                 child.Subtitle = orphan.TargetKey;
                 child.IsAvailable = false;
                 child.IsOnMenu = orphan.ShowInContextMenu;
@@ -485,6 +507,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
             }
 
             this.entryId = preset?.Id;
+            this.EntryLocked = preset?.IsManaged == true || OwnEntriesLocked;
             AppSettings settings = AppServices.Settings.Current;
 
             this.EntryName = preset?.Name ?? (label.Length == 0 ? string.Empty : "To " + label);
@@ -571,7 +594,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
     /// </summary>
     private void CommitEntry()
     {
-        if (this.loadingEntry || this.entryKey.Length == 0 || this.SelectedNode is not { } node)
+        if (this.loadingEntry || this.EntryLocked || this.entryKey.Length == 0 || this.SelectedNode is not { } node)
         {
             return;
         }
@@ -778,7 +801,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
         try
         {
             await AppServices.ReloadBackendsAsync();
-            this.StatusMessage = "Reloaded.";
+            this.StatusMessage = null;
         }
         finally
         {
@@ -786,7 +809,9 @@ public sealed partial class ConversionsViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    private static bool CanAddTool => !ToolsLocked;
+
+    [RelayCommand(CanExecute = nameof(CanAddTool))]
     private async Task NewToolAsync()
     {
         BackendDraft draft = BackendDraft.CreateNew();
@@ -796,11 +821,13 @@ public sealed partial class ConversionsViewModel : ObservableObject
         {
             await AppServices.ReloadBackendsAsync();
             this.SelectTool(draft.Id);
-            this.StatusMessage = $"Created {draft.Name}. Point it at a tool and describe its first conversion.";
+            this.StatusMessage = null;
         }
     }
 
-    private bool CanAddConversion => this.CurrentTool is not null;
+    private bool CanAddConversion => this.CurrentTool is not null && !ToolsLocked;
+
+    private bool CanDuplicateConversion => this.SelectedTarget is not null && !ToolsLocked;
 
     [RelayCommand(CanExecute = nameof(CanAddConversion))]
     private void AddConversion()
@@ -824,7 +851,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
         this.SelectConversion(state, target, definition: true);
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanDuplicateConversion))]
     private void DuplicateConversion()
     {
         if (this.CurrentTool is not { } state || this.SelectedTarget is not { } source)
@@ -859,7 +886,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
         }
     }
 
-    private bool CanAddVariant => this.CurrentConversion is not null;
+    private bool CanAddVariant => this.CurrentConversion is not null && !OwnEntriesLocked;
 
     [RelayCommand(CanExecute = nameof(CanAddVariant))]
     private void AddVariant()
@@ -890,14 +917,15 @@ public sealed partial class ConversionsViewModel : ObservableObject
         conversion.IsExpanded = true;
         this.BuildTree();
         this.SelectedNode = this.AllNodes().FirstOrDefault(n => n.PresetId == variant.Id) ?? this.SelectedNode;
-        this.StatusMessage = "Added a variant with the same values. Name it and change what should differ.";
+        this.StatusMessage = null;
         this.Watch();
     }
 
     private bool CanDelete => this.SelectedNode?.Kind switch
     {
         NodeKind.Tool => this.CurrentTool?.Row.IsUserFile == true,
-        NodeKind.Conversion or NodeKind.Variant => true,
+        NodeKind.Conversion => !ToolsLocked,
+        NodeKind.Variant => this.SelectedNode is { IsManaged: false } && !OwnEntriesLocked,
         _ => false,
     };
 
@@ -913,10 +941,10 @@ public sealed partial class ConversionsViewModel : ObservableObject
             case { Kind: NodeKind.Conversion, Target: { } target } node when this.CurrentTool is { } state && this.KeyOf(node) is { } key:
                 state.Draft.Targets.Remove(target);
                 state.KeyIds.Remove(target);
-                this.entries.RemoveAll(p => p.TargetKey.Equals(key, StringComparison.OrdinalIgnoreCase));
+                this.entries.RemoveAll(p => !p.IsManaged && p.TargetKey.Equals(key, StringComparison.OrdinalIgnoreCase));
                 this.SelectedNode = this.Nodes.FirstOrDefault(n => n.BackendId == node.BackendId);
                 this.BuildTree();
-                this.StatusMessage = $"Removed {target.Label} and its menu entries. Save to make it stick, or undo.";
+                this.StatusMessage = null;
                 break;
 
             case { Kind: NodeKind.Variant, PresetId: { } id } node:
@@ -924,7 +952,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
                 this.entries.RemoveAll(p => p.Id == id);
                 this.SelectedNode = parent ?? this.Nodes.FirstOrDefault(n => n.BackendId == node.BackendId);
                 this.BuildTree();
-                this.StatusMessage = "Removed the variant. Save to make it stick, or undo.";
+                this.StatusMessage = null;
                 break;
         }
 
@@ -962,7 +990,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
 
         this.tools.Remove(state.Row.Definition.Id);
         await AppServices.ReloadBackendsAsync();
-        this.StatusMessage = "Deleted.";
+        this.StatusMessage = null;
     }
 
     [RelayCommand]
@@ -1030,7 +1058,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
         }
 
         this.StatusMessage = needCopies.Count == 0
-            ? "Saved."
+            ? null
             : $"Saved, except the changes to how {string.Join(" and ", needCopies)} converts: a backend that ships with Henkan is changed through a copy of your own. Select it and use Save as my own copy.";
 
         this.Watch();
@@ -1068,7 +1096,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanCopy))]
+    [RelayCommand(CanExecute = nameof(ShowsBuiltInNote))]
     private async Task CopyToMineAsync()
     {
         if (this.CurrentTool is not { } state || !state.Row.IsBuiltIn)
@@ -1104,7 +1132,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
 
         await AppServices.ReloadBackendsAsync();
         this.SelectTool(newId);
-        this.StatusMessage = $"Copied to {state.Draft.Name}. Your menu entries for {oldName} now use the copy; the original is left as it shipped.";
+        this.StatusMessage = null;
     }
 
     [RelayCommand]
@@ -1118,7 +1146,7 @@ public sealed partial class ConversionsViewModel : ObservableObject
         this.LoadEntries();
         this.BuildTree();
         this.Watch();
-        this.StatusMessage = "Back to what is saved.";
+        this.StatusMessage = null;
     }
 
     [RelayCommand]
@@ -1246,7 +1274,10 @@ public sealed partial class ConversionsViewModel : ObservableObject
 
     // ----------------------------------------------------------- tool commands
 
-    [RelayCommand]
+    /// <summary>False when a policy fixes where this tool is found.</summary>
+    private bool CanChangeExecutable => this.Selected is { } row && !AppServices.Settings.Policy.IsToolPathFixed(row.Definition.Id);
+
+    [RelayCommand(CanExecute = nameof(CanChangeExecutable))]
     private async Task SetExecutableAsync()
     {
         if (this.Selected is null)
@@ -1269,10 +1300,9 @@ public sealed partial class ConversionsViewModel : ObservableObject
 
         AppServices.SaveSettings(settings with { ToolPaths = paths });
         await AppServices.ReloadBackendsAsync();
-        this.StatusMessage = $"Using {picked}.";
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanChangeExecutable))]
     private async Task ClearExecutableAsync()
     {
         if (this.Selected is null)
@@ -1286,7 +1316,6 @@ public sealed partial class ConversionsViewModel : ObservableObject
 
         AppServices.SaveSettings(settings with { ToolPaths = paths });
         await AppServices.ReloadBackendsAsync();
-        this.StatusMessage = "Henkan finds the program by itself again.";
     }
 
     [RelayCommand]

@@ -64,10 +64,7 @@ public static class ShellIntegration
 
         try
         {
-            Directory.CreateDirectory(HenkanPaths.Root);
-            string temporary = MenuFile + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(menu, JsonDefaults.Options));
-            File.Move(temporary, MenuFile, overwrite: true);
+            AtomicFile.WriteAllText(MenuFile, JsonSerializer.Serialize(menu, JsonDefaults.Options));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
