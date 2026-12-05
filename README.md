@@ -60,7 +60,7 @@ For deployment tools such as Intune, each release also has the plain `.msix` pac
   prefer.
 
 <p align="center">
-  <img src="docs/images/conversions.png" width="860" alt="The Conversions page, showing FFmpeg's MP3 conversion and its menu entry">
+  <img src="docs/images/conversions.png" width="860" alt="The Conversions page: the tools, the conversions each one performs, and how a tool is set up">
 </p>
 
 ## How it is organised

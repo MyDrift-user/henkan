@@ -203,7 +203,7 @@
                     <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" VerticalAlignment="Top" Margin="0,2,0,0" Opacity="{x:Bind local:ConversionsPage.Dimmed(IsAvailable), Mode=OneWay}" />
                     <StackPanel Grid.Column="1" Spacing="1">
                         <TextBlock Text="{x:Bind Title, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{x:Bind Subtitle, Mode=OneWay}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind Subtitle, Mode=OneWay}" Style="{StaticResource CaptionStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <FontIcon
                         Grid.Column="2"
@@ -218,25 +218,62 @@
         </DataTemplate>
     </Page.Resources>
 
-    <Grid Padding="{StaticResource PagePadding}" ColumnSpacing="20">
+    <Grid x:Name="Layout" Padding="{StaticResource PagePadding}" ColumnSpacing="20">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="Wide">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1200" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+                <VisualState x:Name="Medium">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="900" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="Layout.Padding" Value="16,16,16,16" />
+                        <Setter Target="Layout.ColumnSpacing" Value="12" />
+                        <Setter Target="TreeColumn.Width" Value="280" />
+                    </VisualState.Setters>
+                </VisualState>
+                <!-- Too narrow for two columns: the tree above, the editor below. -->
+                <VisualState x:Name="Narrow">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="Layout.Padding" Value="16,16,16,16" />
+                        <Setter Target="Layout.RowSpacing" Value="12" />
+                        <Setter Target="TreeRow.Height" Value="220" />
+                        <Setter Target="EditorRow.Height" Value="*" />
+                        <Setter Target="TreePane.(Grid.ColumnSpan)" Value="2" />
+                        <Setter Target="EditorPane.(Grid.Row)" Value="2" />
+                        <Setter Target="EditorPane.(Grid.Column)" Value="0" />
+                        <Setter Target="EditorPane.(Grid.ColumnSpan)" Value="2" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="320" />
+            <ColumnDefinition x:Name="TreeColumn" Width="320" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition x:Name="TreeRow" Height="*" />
+            <RowDefinition x:Name="EditorRow" Height="0" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.ColumnSpan="2">
-            <TextBlock Text="Conversions" Style="{StaticResource PageTitleStyle}" />
-            <TextBlock
-                Text="Every tool Henkan can use, the conversions each one performs, and which of them the Explorer menu offers with what settings. A variant is the same conversion again under another name with other settings, such as MP3 at 320 kbit/s next to the usual MP3."
-                Style="{StaticResource PageSubtitleStyle}" />
-        </StackPanel>
+        <TextBlock
+            Grid.ColumnSpan="2"
+            Text="Conversions"
+            Style="{StaticResource PageTitleStyle}"
+            Margin="0,0,0,16"
+            HorizontalAlignment="Left"
+            ToolTipService.ToolTip="Every tool Henkan can use, the conversions each one performs, and which of them the Explorer menu offers with what settings. A variant is the same conversion again under another name with other settings, such as MP3 at 320 kbit/s next to the usual MP3." />
 
         <!-- The tree -->
-        <Grid Grid.Row="1" RowSpacing="8">
+        <Grid x:Name="TreePane" Grid.Row="1" RowSpacing="8">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -244,11 +281,8 @@
             </Grid.RowDefinitions>
 
             <StackPanel Orientation="Horizontal" Spacing="4">
-                <DropDownButton ToolTipService.ToolTip="Add">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon Glyph="&#xE710;" FontSize="13" />
-                        <TextBlock Text="Add" />
-                    </StackPanel>
+                <DropDownButton ToolTipService.ToolTip="Add" AutomationProperties.Name="Add">
+                    <FontIcon Glyph="&#xE710;" FontSize="14" />
                     <DropDownButton.Flyout>
                         <MenuFlyout Placement="BottomEdgeAlignedLeft">
                             <MenuFlyoutItem Text="Variant of this conversion" Command="{x:Bind ViewModel.AddVariantCommand}">
@@ -303,7 +337,7 @@
         </Grid>
 
         <!-- The editor -->
-        <Grid Grid.Row="1" Grid.Column="1" RowSpacing="12" Visibility="{x:Bind ViewModel.HasNode, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+        <Grid x:Name="EditorPane" Grid.Row="1" Grid.Column="1" RowSpacing="12" Visibility="{x:Bind ViewModel.HasNode, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -317,8 +351,17 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="2">
-                    <TextBlock Text="{x:Bind ViewModel.HeaderTitle, Mode=OneWay}" FontSize="20" FontWeight="SemiBold" />
-                    <TextBlock Text="{x:Bind ViewModel.HeaderDetail, Mode=OneWay}" Style="{StaticResource CaptionStyle}" IsTextSelectionEnabled="True" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{x:Bind ViewModel.HeaderTitle, Mode=OneWay}" FontSize="20" FontWeight="SemiBold" />
+                        <FontIcon
+                            Glyph="&#xE72E;"
+                            FontSize="14"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            ToolTipService.ToolTip="Managed by your organization"
+                            Visibility="{x:Bind local:ConversionsPage.Shown(ViewModel.EntryLocked, ViewModel.ShowsEntry), Mode=OneWay}" />
+                    </StackPanel>
+                    <TextBlock Text="{x:Bind ViewModel.HeaderDetail, Mode=OneWay}" Style="{StaticResource CaptionStyle}" IsTextSelectionEnabled="True" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind local:ConversionsPage.Tip(ViewModel.HeaderDetail), Mode=OneWay}" />
                 </StackPanel>
                 <SelectorBar
                     Grid.Column="1"
@@ -363,12 +406,12 @@
                                 <ComboBox
                                     Grid.Column="2"
                                     Header="How it works"
+                                    ToolTipService.ToolTip="Process runs any command line tool from a template. Archive is 7-Zip. ImageMagick and Office are built in. Pipeline chains other conversions together."
                                     HorizontalAlignment="Stretch"
                                     ItemsSource="{x:Bind vm:ConversionsViewModel.Kinds}"
                                     SelectedItem="{x:Bind ViewModel.Draft.KindName, Mode=TwoWay}" />
                             </Grid>
                             <TextBox Header="Description" Text="{x:Bind ViewModel.Draft.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" />
-                            <TextBlock Style="{StaticResource CaptionStyle}" Text="Process runs any command line tool from a template. Archive is 7-Zip. ImageMagick and Office are built in. Pipeline chains other conversions together." />
                             <NumberBox
                                 Header="Give up after (seconds, 0 for never)"
                                 Value="{x:Bind ViewModel.Draft.TimeoutSeconds, Mode=TwoWay}"
@@ -417,8 +460,10 @@
 
                     <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.Draft.IsProcess, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="Command line around every conversion" FontWeight="SemiBold" />
-                            <TextBlock Text="Written once here rather than in every conversion, usually the input before and the output after. Each piece can use {input}, {output}, {inputDir}, {tempDir} and any option by name, and can be limited to when a condition holds." Style="{StaticResource CaptionStyle}" />
+                            <TextBlock
+                                Text="Command line around every conversion"
+                                FontWeight="SemiBold"
+                                ToolTipService.ToolTip="Written once here rather than in every conversion, usually the input before and the output after. Each piece can use {input}, {output}, {inputDir}, {tempDir} and any option by name, and can be limited to when a condition holds." />
 
                             <Grid Margin="0,6,0,0">
                                 <TextBlock Text="Before the conversion's own part" VerticalAlignment="Center" />
@@ -436,8 +481,10 @@
 
                     <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.Draft.IsProcess, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Spacing="12">
-                            <TextBlock Text="Progress" FontWeight="SemiBold" />
-                            <TextBlock Text="Patterns that read progress from what the tool prints. Leave them empty and the bar simply shows that something is happening." Style="{StaticResource CaptionStyle}" />
+                            <TextBlock
+                                Text="Progress"
+                                FontWeight="SemiBold"
+                                ToolTipService.ToolTip="Patterns that read progress from what the tool prints. Leave them empty and the bar simply shows that something is happening." />
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -470,10 +517,11 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="Options every conversion offers" FontWeight="SemiBold" />
-                                    <TextBlock Text="Shown on top of each conversion's own options, for things that apply to all of them such as extra arguments or hardware acceleration." Style="{StaticResource CaptionStyle}" />
-                                </StackPanel>
+                                <TextBlock
+                                    Text="Options every conversion offers"
+                                    FontWeight="SemiBold"
+                                    VerticalAlignment="Center"
+                                    ToolTipService.ToolTip="Shown on top of each conversion's own options, for things that apply to all of them such as extra arguments or hardware acceleration." />
                                 <Button Grid.Column="1" VerticalAlignment="Top" Content="Add option" Command="{x:Bind ViewModel.AddOptionCommand}" CommandParameter="{x:Bind ViewModel.Draft.SharedOptions, Mode=OneWay}" />
                             </Grid>
                             <ItemsControl ItemsSource="{x:Bind ViewModel.Draft.SharedOptions, Mode=OneWay}" ItemTemplate="{StaticResource OptionTemplate}" />
@@ -491,6 +539,12 @@
                         Message="{x:Bind ViewModel.EntryWarning, Mode=OneWay}"
                         Visibility="{x:Bind ViewModel.EntryWarning, Mode=OneWay, Converter={StaticResource NullToVisibility}}" />
 
+                    <!-- Disabled as a whole while the entry is managed by a policy. -->
+                    <ContentControl
+                        HorizontalContentAlignment="Stretch"
+                        IsTabStop="False"
+                        IsEnabled="{x:Bind local:ConversionsPage.Not(ViewModel.EntryLocked), Mode=OneWay}">
+                    <StackPanel Spacing="12">
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="12">
                             <Grid ColumnSpacing="16">
@@ -501,22 +555,17 @@
                                 <TextBox Header="Name in the Explorer menu" Text="{x:Bind ViewModel.EntryName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <ToggleSwitch Grid.Column="1" Header="Offer it in the menu" IsOn="{x:Bind ViewModel.EntryOnMenu, Mode=TwoWay}" MinWidth="0" />
                             </Grid>
-                            <TextBlock Text="{x:Bind ViewModel.AcceptedInputs, Mode=OneWay}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" />
                             <TextBox
                                 Header="Only offer it for these extensions"
-                                PlaceholderText="Empty offers it for everything the conversion accepts"
+                                PlaceholderText="Everything the conversion accepts"
+                                ToolTipService.ToolTip="{x:Bind local:ConversionsPage.Tip(ViewModel.AcceptedInputs), Mode=OneWay}"
                                 Text="{x:Bind ViewModel.EntryExtensions, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                     </Border>
 
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="4">
-                            <TextBlock Text="Settings" FontWeight="SemiBold" />
-                            <TextBlock
-                                Text="{x:Bind ViewModel.EntryDifferences, Mode=OneWay}"
-                                Style="{StaticResource CaptionStyle}"
-                                TextWrapping="Wrap"
-                                Visibility="{x:Bind ViewModel.EntryDifferences, Mode=OneWay, Converter={StaticResource NullToVisibility}}" />
+                            <TextBlock Text="Settings" FontWeight="SemiBold" ToolTipService.ToolTip="{x:Bind local:ConversionsPage.Tip(ViewModel.EntryDifferences), Mode=OneWay}" />
                             <controls:OptionEditor x:Name="ValuesEditor" ValuesChanged="OnOptionsChanged" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
@@ -526,12 +575,14 @@
                             <TextBlock Text="Where the result goes" FontWeight="SemiBold" />
                             <TextBox
                                 Header="Output path"
+                                ToolTipService.ToolTip="Can use {input} {inputDir} {inputName} {inputExt} {inputFileName} {outputExt} and every option by its name. Relative paths start at the input's folder."
                                 Text="{x:Bind ViewModel.OutputPathTemplate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 Style="{StaticResource CodeTextBoxStyle}" />
-                            <TextBlock Style="{StaticResource CaptionStyle}" TextWrapping="Wrap">
-                                <Run Text="Can use {input} {inputDir} {inputName} {inputExt} {inputFileName} {outputExt} and every option by its name. Relative paths start at the input's folder. For example:" />
-                                <Run Text="{x:Bind ViewModel.OutputPreview, Mode=OneWay}" FontFamily="Cascadia Mono, Consolas" />
-                            </TextBlock>
+                            <TextBlock
+                                Text="{x:Bind ViewModel.OutputPreview, Mode=OneWay}"
+                                Style="{StaticResource MonospaceStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                ToolTipService.ToolTip="Where a sample file's result would go" />
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -556,14 +607,18 @@
                                 Visibility="{x:Bind ViewModel.IsArchive, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </Border>
+                    </StackPanel>
+                    </ContentControl>
 
                     <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.EntryCommandPreview, Mode=OneWay, Converter={StaticResource NullToVisibility}}">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="What it runs" FontWeight="SemiBold" />
+                            <TextBlock
+                                Text="What it runs"
+                                FontWeight="SemiBold"
+                                ToolTipService.ToolTip="With these settings, on a sample file. The exact command for each job is in that job's log." />
                             <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="4" Padding="10,8">
                                 <TextBlock Text="{x:Bind ViewModel.EntryCommandPreview, Mode=OneWay}" Style="{StaticResource MonospaceStyle}" IsTextSelectionEnabled="True" />
                             </Border>
-                            <TextBlock Text="With these settings, on a sample file. The exact command for each job is in that job's log." Style="{StaticResource CaptionStyle}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -592,9 +647,9 @@
                                 <TextBox
                                     Header="Accepts"
                                     PlaceholderText="$audio, $video, mp3, or * for anything"
+                                    ToolTipService.ToolTip="Extensions without the dot, separated by commas. A group such as $audio, $video, $image, $raw, $text, $spreadsheet, $presentation, $document, $postscript or $archive stands for all of its members."
                                     Text="{x:Bind ViewModel.SelectedTarget.InputExtensions, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                     Style="{StaticResource CodeTextBoxStyle}" />
-                                <TextBlock Style="{StaticResource CaptionStyle}" Text="Extensions without the dot, separated by commas. A group such as $audio, $video, $image, $raw, $text, $spreadsheet, $presentation, $document, $postscript or $archive stands for all of its members." />
                                 <TextBox Header="Description" Text="{x:Bind ViewModel.SelectedTarget.Description, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True" />
                                 <StackPanel Orientation="Horizontal" Spacing="20">
                                     <CheckBox Content="Takes folders" IsChecked="{x:Bind ViewModel.SelectedTarget.AcceptsFolders, Mode=TwoWay}" />
@@ -611,10 +666,11 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="Command line" FontWeight="SemiBold" />
-                                        <TextBlock Text="The part this conversion adds between the pieces set on the tool." Style="{StaticResource CaptionStyle}" />
-                                    </StackPanel>
+                                    <TextBlock
+                                        Text="Command line"
+                                        FontWeight="SemiBold"
+                                        VerticalAlignment="Center"
+                                        ToolTipService.ToolTip="The part this conversion adds between the pieces set on the tool." />
                                     <Button Grid.Column="1" VerticalAlignment="Top" Content="Add" Command="{x:Bind ViewModel.AddFragmentCommand}" CommandParameter="{x:Bind ViewModel.SelectedTarget.Arguments, Mode=OneWay}" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedTarget.Arguments, Mode=OneWay}" ItemTemplate="{StaticResource FragmentTemplate}" />
@@ -628,14 +684,17 @@
                         <Border Style="{StaticResource CardStyle}" Visibility="{x:Bind ViewModel.Draft.UsesOperation, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel Spacing="12">
                                 <TextBlock Text="Built-in operation" FontWeight="SemiBold" />
-                                <TextBox Header="Operation" Text="{x:Bind ViewModel.SelectedTarget.Operation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CodeTextBoxStyle}" />
+                                <TextBox
+                                    Header="Operation"
+                                    ToolTipService.ToolTip="ImageMagick: operation icon, animation or combine. Office: operation word, excel or powerpoint, with a mode and a format. 7-Zip: a format, and operation compress, repack or extract."
+                                    Text="{x:Bind ViewModel.SelectedTarget.Operation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    Style="{StaticResource CodeTextBoxStyle}" />
                                 <TextBox
                                     Header="Settings, one name=value per line"
                                     Text="{x:Bind ViewModel.SelectedTarget.Settings, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                     AcceptsReturn="True"
                                     MinHeight="64"
                                     Style="{StaticResource CodeTextBoxStyle}" />
-                                <TextBlock Style="{StaticResource CaptionStyle}" Text="ImageMagick: operation icon, animation or combine. Office: operation word, excel or powerpoint, with a mode and a format. 7-Zip: a format, and operation compress, repack or extract." />
                                 <HyperlinkButton Content="Every operation and setting" NavigateUri="https://github.com/MyDrift-user/henkan/blob/main/docs/backends.md" Padding="0" />
                             </StackPanel>
                         </Border>
@@ -647,10 +706,11 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="Steps" FontWeight="SemiBold" />
-                                        <TextBlock Text="Each step runs a conversion of another tool on what the step before produced, written as tool/conversion. Name several and the first one that is installed is used." Style="{StaticResource CaptionStyle}" />
-                                    </StackPanel>
+                                    <TextBlock
+                                        Text="Steps"
+                                        FontWeight="SemiBold"
+                                        VerticalAlignment="Center"
+                                        ToolTipService.ToolTip="Each step runs a conversion of another tool on what the step before produced, written as tool/conversion. Name several and the first one that is installed is used." />
                                     <Button Grid.Column="1" VerticalAlignment="Top" Content="Add step" Command="{x:Bind ViewModel.AddStepCommand}" CommandParameter="{x:Bind ViewModel.SelectedTarget, Mode=OneWay}" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedTarget.Steps, Mode=OneWay}" ItemTemplate="{StaticResource StepTemplate}" />
@@ -664,10 +724,11 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="Options" FontWeight="SemiBold" />
-                                        <TextBlock Text="What the menu entry and its variants let you set. Each option is used in the command line by its name, as {Name}." Style="{StaticResource CaptionStyle}" />
-                                    </StackPanel>
+                                    <TextBlock
+                                        Text="Options"
+                                        FontWeight="SemiBold"
+                                        VerticalAlignment="Center"
+                                        ToolTipService.ToolTip="What the menu entry and its variants let you set. Each option is used in the command line by its name, as {Name}." />
                                     <Button Grid.Column="1" VerticalAlignment="Top" Content="Add option" Command="{x:Bind ViewModel.AddOptionCommand}" CommandParameter="{x:Bind ViewModel.SelectedTarget.Options, Mode=OneWay}" />
                                 </Grid>
                                 <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedTarget.Options, Mode=OneWay}" ItemTemplate="{StaticResource OptionTemplate}" />
@@ -681,16 +742,10 @@
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button Content="Save" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.SaveCommand}" IsEnabled="{x:Bind ViewModel.IsDirty, Mode=OneWay}" />
                     <Button
-                        Content="Save as my own copy"
-                        Command="{x:Bind ViewModel.CopyToMineCommand}"
-                        Visibility="{x:Bind ViewModel.ShowsBuiltInNote, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Check for problems" Command="{x:Bind ViewModel.ValidateCommand}" />
-                    <Button Content="Undo my changes" Command="{x:Bind ViewModel.RevertCommand}" IsEnabled="{x:Bind ViewModel.IsDirty, Mode=OneWay}" />
-                    <TextBlock
-                        Text="Unsaved changes"
-                        VerticalAlignment="Center"
-                        Foreground="{ThemeResource SystemFillColorCautionBrush}"
-                        Visibility="{x:Bind ViewModel.IsDirty, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        Content="Save a copy" ToolTipService.ToolTip="Save it as a copy of your own. The original stays as it shipped, and your menu entries move to the copy."
+                        Command="{x:Bind ViewModel.CopyToMineCommand}" />
+                    <Button Content="Check" ToolTipService.ToolTip="Check for problems" Command="{x:Bind ViewModel.ValidateCommand}" />
+                    <Button Content="Undo" ToolTipService.ToolTip="Undo my changes" Command="{x:Bind ViewModel.RevertCommand}" IsEnabled="{x:Bind ViewModel.IsDirty, Mode=OneWay}" />
                 </StackPanel>
                 <TextBlock Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" />
                 <TextBlock

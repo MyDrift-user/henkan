@@ -27,9 +27,10 @@
             Grid.Row="1"
             IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
-            PaneDisplayMode="Left"
+            PaneDisplayMode="Auto"
+            ExpandedModeThresholdWidth="900"
+            CompactModeThresholdWidth="0"
             OpenPaneLength="200"
-            IsPaneOpen="True"
             SelectionChanged="OnNavigationSelectionChanged">
 
             <NavigationView.MenuItems>

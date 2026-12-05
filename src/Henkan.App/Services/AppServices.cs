@@ -36,8 +36,26 @@ public static class AppServices
 
     public static bool IsReady { get; private set; }
 
+    /// <summary>
+    /// Raised on the UI thread when the settings in use changed: saved here, saved
+    /// by another Henkan, edited by hand, or set by a policy.
+    /// </summary>
+    public static event EventHandler? SettingsChanged;
+
     public static async Task InitializeAsync()
     {
+        try
+        {
+            if (PackagedData.MoveToRealFolder() is { } from)
+            {
+                Log.LogInformation("Moved the earlier settings and menu entries from the package's private copy {From} to {To}.", from, HenkanPaths.Root);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.LogWarning(ex, "Could not copy the earlier settings from the package's private copy");
+        }
+
         HenkanPaths.EnsureCreated();
         HenkanPaths.CleanTemporaryDirectory();
 
@@ -47,23 +65,39 @@ public static class AppServices
             Log.LogWarning("{Error}", Settings.LastError);
         }
 
+        if (Settings.Policy.AnyFixed || Settings.Policy.Recommended.Count > 0 || Settings.Policy.DefaultMenuEntriesFile is not null)
+        {
+            Log.LogInformation("Policy in effect: {Policy}", Settings.Policy.Signature);
+        }
+
         Presets.Load();
         if (Presets.LastError is not null)
         {
             Log.LogWarning("{Error}", Presets.LastError);
         }
-        else if (Settings.Current.StarterPresetsVersion < PresetStore.StarterVersion)
+        else
         {
-            // New conversions are offered in the menu once, when the version that
-            // brings them first starts.
-            int added = Presets.AddNewStarters(Settings.Current.StarterPresetsVersion);
-            Settings.Save(Settings.Current with { StarterPresetsVersion = PresetStore.StarterVersion });
-            Log.LogInformation("Added {Count} new menu entries from starter set {Version}", added, PresetStore.StarterVersion);
+            if (Settings.Current.StarterPresetsVersion < PresetStore.StarterVersion)
+            {
+                // New conversions are offered in the menu once, when the version that
+                // brings them first starts.
+                int added = Presets.AddNewStarters(Settings.Current.StarterPresetsVersion);
+                Settings.Save(Settings.Current with { StarterPresetsVersion = PresetStore.StarterVersion });
+                Log.LogInformation("Added {Count} new menu entries from starter set {Version}", added, PresetStore.StarterVersion);
+            }
+
+            AddPolicyDefaults();
+        }
+
+        if (Presets.PolicyError is not null)
+        {
+            Log.LogWarning("{Error}", Presets.PolicyError);
         }
 
         Queue = new ConversionQueue(Registry, Settings.Current.MaxParallelConversions);
         Queue.JobFinished += (_, job) => RecordJob(job);
 
+        Registry.BuiltInOnly = Settings.Policy.DisableCustomTools;
         await ReloadBackendsAsync();
         IsReady = true;
 
@@ -152,6 +186,96 @@ public static class AppServices
     public static void SaveSettings(AppSettings settings)
     {
         Settings.Save(settings);
-        Queue.SetParallelism(settings.MaxParallelConversions);
+        OnSettingsChanged();
     }
+
+    private static void OnSettingsChanged()
+    {
+        Queue.SetParallelism(Settings.Current.MaxParallelConversions);
+        SettingsChanged?.Invoke(null, EventArgs.Empty);
+    }
+
+    /// <summary>Copies the entries of a policy's default file into the user's own, once each.</summary>
+    private static void AddPolicyDefaults()
+    {
+        IReadOnlyList<string> seen = Presets.AddDefaults(Settings.Policy, Settings.Current.AddedDefaultMenuEntries);
+
+        if (seen.Count != Settings.Current.AddedDefaultMenuEntries.Count)
+        {
+            Settings.Save(Settings.Current with { AddedDefaultMenuEntries = [.. seen] });
+            Log.LogInformation("Added menu entries from the policy's defaults; {Count} known now.", seen.Count);
+        }
+    }
+
+    /// <summary>
+    /// Follows changes made while Henkan runs: a policy that arrives or goes, the
+    /// settings file saved by another Henkan or by hand, and the managed menu
+    /// entries file. Checked every 15 seconds, which is how quickly a
+    /// <c>gpupdate</c> shows, and cheap: a few registry reads and a file time.
+    /// </summary>
+    public static void StartWatching(Microsoft.UI.Dispatching.DispatcherQueue ui)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+
+        int every = int.TryParse(Environment.GetEnvironmentVariable("HENKAN_POLICY_POLL_MS"), out int ms) && ms > 0 ? ms : 15_000;
+
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(every));
+            string managed = ManagedSignature();
+
+            while (await timer.WaitForNextTickAsync().ConfigureAwait(false))
+            {
+                try
+                {
+                    string policyBefore = Settings.Policy.Signature;
+                    bool changed = Settings.Refresh();
+                    bool policyChanged = Settings.Policy.Signature != policyBefore;
+
+                    // The file a policy names can change without the policy changing.
+                    Presets.LoadPolicy(Settings.Policy);
+                    string managedNow = ManagedSignature();
+                    bool entriesChanged = managedNow != managed;
+                    managed = managedNow;
+
+                    if (!changed && !entriesChanged)
+                    {
+                        continue;
+                    }
+
+                    ui.TryEnqueue(async () =>
+                    {
+                        Log.LogInformation("Settings or policy changed while running; applying.");
+
+                        if (policyChanged)
+                        {
+                            AddPolicyDefaults();
+                        }
+
+                        if (policyChanged && Registry.BuiltInOnly != Settings.Policy.DisableCustomTools)
+                        {
+                            Registry.BuiltInOnly = Settings.Policy.DisableCustomTools;
+                            await ReloadBackendsAsync();
+                        }
+                        else if (policyChanged || entriesChanged)
+                        {
+                            ShellIntegration.PublishPresets(Presets.Presets, Registry);
+                            BackendsChanged?.Invoke(null, EventArgs.Empty);
+                        }
+
+                        OnSettingsChanged();
+                    });
+                }
+                catch (Exception ex)
+                {
+                    // Watching is a convenience; a failure here must never end the app.
+                    Log.LogWarning(ex, "Could not check the settings and policy for changes");
+                }
+            }
+        });
+    }
+
+    private static string ManagedSignature() =>
+        string.Join("|", Presets.Presets.Where(p => p.IsManaged).Select(p => System.Text.Json.JsonSerializer.Serialize(p, JsonDefaults.Options)))
+        + Presets.OwnLocked;
 }

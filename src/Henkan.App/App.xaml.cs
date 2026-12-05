@@ -61,6 +61,9 @@ public partial class App : Application
             return;
         }
 
+        AppServices.SettingsChanged += (_, _) => this.ApplyTheme(AppServices.Settings.Current.Theme);
+        AppServices.StartWatching(this.ui);
+
         LaunchArguments launch = LaunchArguments.Parse(Environment.GetCommandLineArgs().Skip(1));
         this.HandleLaunch(launch);
     }
