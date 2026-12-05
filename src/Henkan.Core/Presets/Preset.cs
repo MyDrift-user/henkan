@@ -66,6 +66,14 @@ public sealed record Preset
     public int SortOrder { get; init; }
 
     /// <summary>
+    /// True for an entry an administrator deploys through policy. It is shown
+    /// and run like any other, but cannot be changed, and is never saved to the
+    /// user's own file.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsManaged { get; init; }
+
+    /// <summary>
     /// True when this preset's own extension list accepts a file. A preset that
     /// names nothing accepts everything here and is narrowed by its target
     /// instead.

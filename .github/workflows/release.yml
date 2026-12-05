@@ -6,8 +6,9 @@ name: Release
 # version in Package.appxmanifest, and .github/release-notes/<tag>.md must
 # exist. Signing uses the RELEASE_PFX_BASE64 and RELEASE_PFX_PASSWORD secrets.
 #
-# The release carries two files: Henkan-<version>-Setup.exe, the installer
-# for everyone, and Henkan-<version>-x64.msix for deployment tools.
+# The release carries three files: Henkan-<version>-Setup.exe, the installer
+# for everyone, Henkan-<version>-x64.msix for deployment tools, and
+# Henkan-<version>-PolicyDefinitions.zip, the Group Policy templates.
 
 on:
   push:
@@ -94,13 +95,15 @@ jobs:
           $thumbprint = (New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 "$payload\Henkan.cer").Thumbprint
 
           choco install innosetup -y --no-progress | Out-Null
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { throw 'Inno Setup did not install.' }
+          # Inno Setup 6 installs under Program Files (x86), 7 under Program Files.
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $iscc) { throw 'Inno Setup did not install.' }
 
           & $iscc /Q "/DAppVersion=$env:VERSION" "/DPayload=$payload" "/DThumbprint=$thumbprint" installer\Henkan.iss
           if ($LASTEXITCODE -ne 0) { throw 'The installer did not build.' }
 
           Copy-Item "$payload\Henkan.msix" "release\Henkan-$env:VERSION-x64.msix"
+          Compress-Archive -Path PolicyDefinitions\* -DestinationPath "release\Henkan-$env:VERSION-PolicyDefinitions.zip"
           Get-ChildItem release | Format-Table Name, Length
 
       - name: Install and uninstall with the installer

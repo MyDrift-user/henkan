@@ -72,7 +72,7 @@ public class EverydayFormatTests
 
         try
         {
-            var store = new PresetStore(path);
+            var store = new PresetStore(path, () => Policy.None);
             store.Save([Preset.Create("To MP3", "ffmpeg/mp3") with { SortOrder = 10 }]);
             store.Load();
 
@@ -99,7 +99,7 @@ public class EverydayFormatTests
 
         try
         {
-            var store = new PresetStore(path);
+            var store = new PresetStore(path, () => Policy.None);
             store.Save([Preset.Create("My DOTX", "pipeline/text-dotx") with { ShowInContextMenu = false }]);
             store.Load();
 

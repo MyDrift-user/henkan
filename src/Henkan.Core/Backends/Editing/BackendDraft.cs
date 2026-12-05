@@ -136,10 +136,6 @@ public sealed class TargetDraft : Draft
     /// <summary>The legs, for a target of a multi-step backend.</summary>
     public ObservableCollection<StepDraft> Steps { get; } = [];
 
-    /// <summary>What the list shows for this target.</summary>
-    public string Summary =>
-        $"{(string.IsNullOrWhiteSpace(this.OutputExtension) ? "folder" : "." + this.OutputExtension)}  ·  {this.Options.Count} options";
-
     public static TargetDraft From(ConversionTarget target)
     {
         ArgumentNullException.ThrowIfNull(target);

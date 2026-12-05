@@ -53,6 +53,9 @@ public sealed class BackendRegistry
 
     public IReadOnlyList<BackendLoadProblem> Problems => this.problems;
 
+    /// <summary>Leaves the user's own definitions out, for a policy that allows only the built-in tools.</summary>
+    public bool BuiltInOnly { get; set; }
+
     /// <summary>Reloads every definition and re-probes availability.</summary>
     public async Task ReloadAsync(CancellationToken cancellationToken = default)
     {
@@ -64,7 +67,7 @@ public sealed class BackendRegistry
             Accept(definition with { IsBuiltIn = true }, source, loaded, failures);
         }
 
-        if (!string.IsNullOrWhiteSpace(this.userDirectory) && Directory.Exists(this.userDirectory))
+        if (!this.BuiltInOnly && !string.IsNullOrWhiteSpace(this.userDirectory) && Directory.Exists(this.userDirectory))
         {
             foreach (string file in Directory.EnumerateFiles(this.userDirectory, "*.json", SearchOption.TopDirectoryOnly).Order())
             {

@@ -122,8 +122,8 @@ public sealed record AppSettings
     /// <summary>How long a finished toast stays on screen before it fades out.</summary>
     public int ToastLingerMilliseconds { get; init; } = 2500;
 
-    /// <summary>Schema version, so a future release can migrate an old file knowingly.</summary>
-    public int Version { get; init; } = 1;
+    /// <summary>Schema version of the settings file. See <see cref="SettingsStore.SchemaVersion"/>.</summary>
+    public int Version { get; init; } = SettingsStore.SchemaVersion;
 
     /// <summary>
     /// The newest set of starter menu entries this installation has been given.
@@ -132,4 +132,29 @@ public sealed record AppSettings
     /// so one the user deleted stays deleted.
     /// </summary>
     public int StarterPresetsVersion { get; init; } = 1;
+
+    /// <summary>
+    /// Ids of the menu entries an administrator's default file has already added,
+    /// so one the user deleted is not added again.
+    /// </summary>
+    public List<string> AddedDefaultMenuEntries { get; init; } = [];
+
+    /// <summary>The same settings with every number inside the range the app can use.</summary>
+    public AppSettings Normalized() => this with
+    {
+        MaxParallelConversions = Math.Clamp(this.MaxParallelConversions, 1, 64),
+        ProgressDelayMilliseconds = Math.Clamp(this.ProgressDelayMilliseconds, 0, 10_000),
+        ToastLingerMilliseconds = Math.Clamp(this.ToastLingerMilliseconds, 500, 60_000),
+        DefaultOutputPathTemplate = string.IsNullOrWhiteSpace(this.DefaultOutputPathTemplate)
+            ? "{inputDir}\\{inputName}.{outputExt}"
+            : this.DefaultOutputPathTemplate,
+        Theme = this.Theme?.ToLowerInvariant() switch
+        {
+            "light" => "Light",
+            "dark" => "Dark",
+            _ => "System",
+        },
+        ToolPaths = new Dictionary<string, string>(this.ToolPaths ?? [], StringComparer.OrdinalIgnoreCase),
+        AddedDefaultMenuEntries = this.AddedDefaultMenuEntries ?? [],
+    };
 }

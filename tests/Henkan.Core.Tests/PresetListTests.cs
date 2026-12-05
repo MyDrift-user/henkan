@@ -94,10 +94,10 @@ public class PresetListTests
 
         try
         {
-            var store = new PresetStore(path);
+            var store = new PresetStore(path, () => Policy.None);
             store.Save([Make("To MP3", "ffmpeg/mp3", 10), Make("Also MP3", "ffmpeg/mp3", 20)]);
 
-            IReadOnlyList<Preset> loaded = new PresetStore(path).Load();
+            IReadOnlyList<Preset> loaded = new PresetStore(path, () => Policy.None).Load();
 
             Assert.Single(loaded, p => !p.IsVariant);
             Assert.Single(loaded, p => p.IsVariant);
