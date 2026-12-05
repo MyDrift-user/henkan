@@ -47,6 +47,7 @@ public class BackendDraftTests
     public void EveryTargetSurvivesIntact(string id, BackendDefinition definition)
     {
         BackendDefinition again = BackendDraft.From(definition).ToDefinition();
+        Assert.Equal(id, again.Id);
 
         for (int i = 0; i < definition.Targets.Count; i++)
         {

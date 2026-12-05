@@ -102,7 +102,7 @@ public sealed class ConversionQueueTests : IDisposable
         // deleted on the way out.
         jobs[0].PropertyChanged += (_, _) => throw new InvalidOperationException("wrong thread");
 
-        await finished.Task.WaitAsync(TimeSpan.FromMinutes(1));
+        await finished.Task.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
 
         Assert.Equal(ConversionState.Succeeded, jobs[0].State);
         Assert.True(File.Exists(destination), "The converted file was deleted because a listener threw.");
@@ -125,7 +125,7 @@ public sealed class ConversionQueueTests : IDisposable
     public async Task AFolderIsAcceptedByATargetThatArchivesOne()
     {
         var registry = new BackendRegistry(new ToolLocator());
-        await registry.ReloadAsync();
+        await registry.ReloadAsync(TestContext.Current.CancellationToken);
 
         // 7-Zip is fetched at build time, so a clone that has not run
         // fetch-deps has nothing to test here.
@@ -142,7 +142,7 @@ public sealed class ConversionQueueTests : IDisposable
         queue.AllFinished += (_, _) => finished.TrySetResult();
 
         IReadOnlyList<ConversionJob> jobs = queue.Enqueue([folder], Preset.Create("To ZIP", "sevenzip/zip"));
-        await finished.Task.WaitAsync(TimeSpan.FromMinutes(1));
+        await finished.Task.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
 
         Assert.Equal(ConversionState.Succeeded, jobs[0].State);
         Assert.True(File.Exists(jobs[0].OutputPath), "The folder was not archived.");
@@ -152,7 +152,7 @@ public sealed class ConversionQueueTests : IDisposable
     public async Task TwoFilesThatWantTheSameOutputNameBothGetOne()
     {
         var registry = new BackendRegistry(new ToolLocator());
-        await registry.ReloadAsync();
+        await registry.ReloadAsync(TestContext.Current.CancellationToken);
 
         using var queue = new ConversionQueue(registry, 4);
 
@@ -165,7 +165,7 @@ public sealed class ConversionQueueTests : IDisposable
         queue.AllFinished += (_, _) => finished.TrySetResult();
 
         IReadOnlyList<ConversionJob> jobs = queue.Enqueue([first, second], Preset.Create("To JPEG", "imagemagick/jpg"));
-        await finished.Task.WaitAsync(TimeSpan.FromMinutes(1));
+        await finished.Task.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
 
         Assert.All(jobs, job => Assert.Equal(ConversionState.Succeeded, job.State));
         Assert.Equal(2, jobs.Select(j => j.OutputPath).Distinct(StringComparer.OrdinalIgnoreCase).Count());
@@ -176,7 +176,7 @@ public sealed class ConversionQueueTests : IDisposable
     public async Task ASelectionBecomesOneArchiveRatherThanOneEach()
     {
         var registry = new BackendRegistry(new ToolLocator());
-        await registry.ReloadAsync();
+        await registry.ReloadAsync(TestContext.Current.CancellationToken);
 
         if (registry.FindTarget("sevenzip/zip") is not { IsAvailable: true })
         {
@@ -195,7 +195,7 @@ public sealed class ConversionQueueTests : IDisposable
         queue.AllFinished += (_, _) => finished.TrySetResult();
 
         IReadOnlyList<ConversionJob> jobs = queue.Enqueue(inputs, Preset.Create("To ZIP", "sevenzip/zip"));
-        await finished.Task.WaitAsync(TimeSpan.FromMinutes(1));
+        await finished.Task.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
 
         ConversionJob job = Assert.Single(jobs);
         Assert.Equal(ConversionState.Succeeded, job.State);
@@ -222,7 +222,7 @@ public sealed class ConversionQueueTests : IDisposable
     public async Task DisposingWhileWorkIsInFlightDoesNotTakeTheProcessWithIt()
     {
         var registry = new BackendRegistry(new ToolLocator());
-        await registry.ReloadAsync();
+        await registry.ReloadAsync(TestContext.Current.CancellationToken);
 
         // Enqueued and then pulled out from underneath, which is what happens
         // when the application exits mid-conversion. Releasing a semaphore that
@@ -233,7 +233,7 @@ public sealed class ConversionQueueTests : IDisposable
             queue.Enqueue([this.CreateImage("busy.png")], Preset.Create("To TIFF", "imagemagick/tiff"));
         }
 
-        await Task.Delay(TimeSpan.FromSeconds(2));
+        await Task.Delay(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
     }
 
     private string CreateImage(string name)
@@ -249,7 +249,7 @@ public sealed class ConversionQueueTests : IDisposable
     private static async Task<ConversionQueue> CreateQueueAsync()
     {
         var registry = new BackendRegistry(new ToolLocator());
-        await registry.ReloadAsync();
+        await registry.ReloadAsync(TestContext.Current.CancellationToken);
         return new ConversionQueue(registry, 2);
     }
 

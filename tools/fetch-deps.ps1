@@ -39,7 +39,10 @@ function Get-Sha256([string]$path) {
 }
 
 function Find-7Zip {
-    foreach ($candidate in @('7z', "$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe")) {
+    # The bundled 7-Zip comes first in deps.json, so it is there to open the
+    # Ghostscript installer without running it. Running it silently is the
+    # last resort: it hangs without a desktop, as on a build agent's service.
+    foreach ($candidate in @((Join-Path $toolsDir '7zip\7z.exe'), '7z', "$env:ProgramFiles\7-Zip\7z.exe", "${env:ProgramFiles(x86)}\7-Zip\7z.exe")) {
         $command = Get-Command $candidate -ErrorAction SilentlyContinue
         if ($command) { return $command.Source }
     }
@@ -51,8 +54,12 @@ foreach ($dep in $deps.tools) {
 
     $target = Join-Path $toolsDir $dep.name
     $marker = Join-Path $target ($dep.files[0])
+    $stamp = Join-Path $target 'VERSION.txt'
 
-    if ((Test-Path $marker) -and -not $Force) {
+    # Present and the pinned build: a changed pin is downloaded again.
+    $current = (Test-Path $marker) -and (Test-Path $stamp) -and ((Get-Content $stamp -Raw) -match $dep.sha256)
+
+    if ($current -and -not $Force) {
         Write-Host "$($dep.name): already present ($($dep.version)), skipping. Use -Force to refresh."
         continue
     }
@@ -129,7 +136,11 @@ foreach ($dep in $deps.tools) {
                 }
                 else {
                     Write-Host '  7-Zip not found, running the installer silently into a scratch folder instead.'
-                    $process = Start-Process -FilePath $archive -ArgumentList "/S /D=$scratch" -Wait -PassThru
+                    $process = Start-Process -FilePath $archive -ArgumentList "/S /D=$scratch" -PassThru
+                    if (-not $process.WaitForExit(300000)) {
+                        $process.Kill()
+                        throw "$($dep.name): the installer did not finish within five minutes. Install 7-Zip and run this again."
+                    }
                     if ($process.ExitCode -ne 0) { throw "$($dep.name): installer exited with $($process.ExitCode)." }
                 }
 

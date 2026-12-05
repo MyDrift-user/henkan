@@ -83,7 +83,7 @@ dotnet build "$root\src\Henkan.App\Henkan.App.csproj" -c $Configuration -p:Platf
 if ($LASTEXITCODE -ne 0) { throw 'App build failed.' }
 
 Step 'Running tests'
-dotnet test "$root\tests\Henkan.Core.Tests\Henkan.Core.Tests.csproj" -c $Configuration --nologo
+dotnet test --project "$root\tests\Henkan.Core.Tests\Henkan.Core.Tests.csproj" -c $Configuration --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Tests failed.' }
 
 if ($Package) {

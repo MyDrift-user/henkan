@@ -24,7 +24,7 @@ jobs:
         run: dotnet restore Henkan.sln -p:Platform=x64
 
       - name: Test the core
-        run: dotnet test tests/Henkan.Core.Tests/Henkan.Core.Tests.csproj -c Release --no-restore --nologo
+        run: dotnet test --project tests/Henkan.Core.Tests/Henkan.Core.Tests.csproj -c Release --no-restore --nologo
 
       # The app is built without the bundled tools on purpose. That is the
       # configuration the build must always succeed in.

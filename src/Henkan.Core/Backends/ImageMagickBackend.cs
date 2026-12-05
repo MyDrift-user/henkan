@@ -277,7 +277,7 @@ public sealed class ImageMagickBackend : IConversionBackend
             try
             {
                 image.BackgroundColor = new MagickColor(background);
-                image.Alpha(AlphaOption.Remove);
+                image.Alpha(AlphaAction.Remove);
             }
             catch (Exception ex) when (ex is ArgumentException or FormatException)
             {
