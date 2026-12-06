@@ -23,7 +23,20 @@ public sealed class UpdateRefusedException(string message) : Exception(message);
 public sealed class UpdateVerifier(IEnumerable<string> thumbprints, Func<string, X509Certificate2?>? signerOf = null)
 {
     /// <summary>The thumbprints of the certificate releases are signed with, upper case, SHA-1.</summary>
-    public static readonly string[] ReleaseThumbprints = ["__RELEASE_THUMBPRINT__"];
+    public static readonly string[] ReleaseThumbprints = ["17B1CB487CF1D6A7DA3FB2D170E66568D65ADE0A"];
+
+    /// <summary>The verifier a release build uses. A build for testing the updater can add a certificate of its own.</summary>
+    public static UpdateVerifier Default()
+    {
+        IEnumerable<string> thumbprints = ReleaseThumbprints;
+#if UPDATE_TEST
+        if (Environment.GetEnvironmentVariable("HENKAN_UPDATE_THUMBPRINT") is { Length: > 0 } extra)
+        {
+            thumbprints = [.. thumbprints, extra];
+        }
+#endif
+        return new UpdateVerifier(thumbprints);
+    }
 
     private readonly HashSet<string> trusted = new(thumbprints.Select(Normalise), StringComparer.OrdinalIgnoreCase);
     private readonly Func<string, X509Certificate2?> signerOf = signerOf ?? Authenticode.SignerOf;

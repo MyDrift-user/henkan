@@ -63,6 +63,7 @@ public partial class App : Application
 
         AppServices.SettingsChanged += (_, _) => this.ApplyTheme(AppServices.Settings.Current.Theme);
         AppServices.StartWatching(this.ui);
+        AppServices.StartUpdates(() => this.window is not null);
 
         LaunchArguments launch = LaunchArguments.Parse(Environment.GetCommandLineArgs().Skip(1));
         this.HandleLaunch(launch);

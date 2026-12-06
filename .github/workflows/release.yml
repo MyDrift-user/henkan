@@ -6,9 +6,13 @@ name: Release
 # version in Package.appxmanifest, and .github/release-notes/<tag>.md must
 # exist. Signing uses the RELEASE_PFX_BASE64 and RELEASE_PFX_PASSWORD secrets.
 #
-# The release carries three files: Henkan-<version>-Setup.exe, the installer
-# for everyone, Henkan-<version>-x64.msix for deployment tools, and
-# Henkan-<version>-PolicyDefinitions.zip, the Group Policy templates.
+# The release carries these files: Henkan-<version>-Setup.exe, the installer
+# for everyone, signed with the release certificate, Henkan-<version>-x64.msix
+# for deployment tools, Henkan-<version>-PolicyDefinitions.zip, the Group Policy
+# templates, and Henkan-<version>-checksums.txt with its signature
+# Henkan-<version>-checksums.txt.p7s, the SHA-256 of the other files signed with
+# the same certificate. Henkan's updater refuses an installer unless both check
+# out against the thumbprint pinned in src/Henkan.Core/Updates/UpdateVerifier.cs.
 
 on:
   push:
@@ -99,12 +103,64 @@ jobs:
           $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
           if (-not $iscc) { throw 'Inno Setup did not install.' }
 
+          # The updater inside the app trusts exactly this certificate. A release signed with another would
+          # reach nobody, so it must not be published.
+          if (-not (Select-String -Path src\Henkan.Core\Updates\UpdateVerifier.cs -Pattern $thumbprint -SimpleMatch -Quiet)) {
+            throw "The certificate thumbprint $thumbprint is not the one pinned in UpdateVerifier.cs."
+          }
+
           & $iscc /Q "/DAppVersion=$env:VERSION" "/DPayload=$payload" "/DThumbprint=$thumbprint" installer\Henkan.iss
           if ($LASTEXITCODE -ne 0) { throw 'The installer did not build.' }
 
           Copy-Item "$payload\Henkan.msix" "release\Henkan-$env:VERSION-x64.msix"
           Compress-Archive -Path PolicyDefinitions\* -DestinationPath "release\Henkan-$env:VERSION-PolicyDefinitions.zip"
           Get-ChildItem release | Format-Table Name, Length
+
+      - name: Sign the installer and list the checksums
+        shell: pwsh
+        env:
+          PFX_PASSWORD: ${{ secrets.RELEASE_PFX_PASSWORD }}
+        run: |
+          $setup = (Resolve-Path "release\Henkan-$env:VERSION-Setup.exe").Path
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) { throw 'signtool is not on this runner.' }
+
+          # A timestamp keeps the signature valid after the certificate expires. Servers are tried in turn.
+          $signed = $false
+          foreach ($server in 'http://timestamp.digicert.com', 'http://timestamp.sectigo.com', 'http://timestamp.globalsign.com/tsa/r6advanced1') {
+            & $signtool sign /fd SHA256 /f build\release.pfx /p $env:PFX_PASSWORD /tr $server /td SHA256 $setup
+            if ($LASTEXITCODE -eq 0) { $signed = $true; break }
+          }
+          if (-not $signed) { throw 'The installer could not be signed.' }
+
+          $pfx = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 (Resolve-Path build\release.pfx).Path, $env:PFX_PASSWORD
+          $signature = Get-AuthenticodeSignature $setup
+          # The certificate is self-issued, so Windows calls the chain untrusted; what matters is who signed and that the file is whole.
+          if ($signature.SignerCertificate.Thumbprint -ne $pfx.Thumbprint -or $signature.Status -in 'HashMismatch', 'NotSigned', 'NotSupportedFileFormat') {
+            throw "The installer's signature is not right: $($signature.Status)."
+          }
+
+          # The list is plain sha256sum lines, and its signature is a detached CMS signature with the same certificate.
+          $lines = foreach ($file in "Henkan-$env:VERSION-Setup.exe", "Henkan-$env:VERSION-x64.msix", "Henkan-$env:VERSION-PolicyDefinitions.zip") {
+            "$((Get-FileHash "release\$file" -Algorithm SHA256).Hash.ToLowerInvariant())  $file"
+          }
+          $listPath = Join-Path (Resolve-Path release).Path "Henkan-$env:VERSION-checksums.txt"
+          [IO.File]::WriteAllText($listPath, (($lines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding $false))
+
+          Add-Type -AssemblyName System.Security.Cryptography.Pkcs
+          $content = New-Object System.Security.Cryptography.Pkcs.ContentInfo (, [IO.File]::ReadAllBytes($listPath))
+          $cms = New-Object System.Security.Cryptography.Pkcs.SignedCms $content, $true
+          $signer = New-Object System.Security.Cryptography.Pkcs.CmsSigner $pfx
+          $signer.IncludeOption = 'EndCertOnly'
+          $cms.ComputeSignature($signer)
+          [IO.File]::WriteAllBytes("$listPath.p7s", $cms.Encode())
+
+          # Check it the way the app does.
+          $check = New-Object System.Security.Cryptography.Pkcs.SignedCms (New-Object System.Security.Cryptography.Pkcs.ContentInfo (, [IO.File]::ReadAllBytes($listPath))), $true
+          $check.Decode([IO.File]::ReadAllBytes("$listPath.p7s"))
+          $check.CheckSignature($true)
+          if ($check.SignerInfos[0].Certificate.Thumbprint -ne $pfx.Thumbprint) { throw 'The checksum signature has the wrong signer.' }
+          Get-Content $listPath
 
       - name: Install and uninstall with the installer
         shell: pwsh

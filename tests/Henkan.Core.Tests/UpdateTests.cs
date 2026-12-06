@@ -121,7 +121,7 @@ public sealed class UpdateTests : IDisposable
 
         Assert.Equal("0.0.3", Select(feed, "0.0.2")?.Version.ToString());
         Assert.Equal("0.1.0-beta.1", Select(feed, "0.0.2", pre: true)?.Version.ToString());
-        Assert.Equal("0.0.3", Select(feed, "0.1.0-beta.1", pre: true)?.Version.ToString());
+        Assert.Null(Select(feed, "0.1.0-beta.1", pre: true));
     }
 
     [Fact]
@@ -429,7 +429,7 @@ public sealed class UpdateTests : IDisposable
         public string? Arguments { get; set; }
     }
 
-    private Updater Updater(Server server, UpdateRules rules, Ran ran, Func<bool>? busy = null, InstallKind kind = InstallKind.Setup, int exitCode = 0) =>
+    private Updater NewUpdater(Server server, UpdateRules rules, Ran ran, Func<bool>? busy = null, InstallKind kind = InstallKind.Setup, int exitCode = 0) =>
         new(
             VersionNumber.Parse("0.0.1.5"),
             kind,
@@ -459,7 +459,7 @@ public sealed class UpdateTests : IDisposable
     public async Task ANewerReleaseIsFoundAndNothingElseHappens()
     {
         var ran = new Ran();
-        using Updater updater = this.Updater(Github(), Allowed, ran);
+        using Updater updater = this.NewUpdater(Github(), Allowed, ran);
 
         Assert.True(await updater.CheckAsync(manual: false));
 
@@ -472,7 +472,7 @@ public sealed class UpdateTests : IDisposable
     public async Task AFailedAutomaticCheckSaysNothingAndAManualOneSaysSo()
     {
         var ran = new Ran();
-        using Updater updater = this.Updater(Github(reachable: false), Allowed, ran);
+        using Updater updater = this.NewUpdater(Github(reachable: false), Allowed, ran);
 
         Assert.False(await updater.CheckAsync(manual: false));
         Assert.Equal(UpdateState.Idle, updater.State);
@@ -488,7 +488,7 @@ public sealed class UpdateTests : IDisposable
     {
         var ran = new Ran();
         Server server = Github();
-        using Updater updater = this.Updater(server, new UpdateRules(true, false, false, false), ran);
+        using Updater updater = this.NewUpdater(server, new UpdateRules(true, false, false, false), ran);
 
         await updater.CheckAsync(manual: true);
         await updater.InstallAsync(false, false);
@@ -501,7 +501,7 @@ public sealed class UpdateTests : IDisposable
     public async Task ACheckedDownloadIsInstalledWithTheSilentSwitches()
     {
         var ran = new Ran();
-        using Updater updater = this.Updater(Github(), Allowed, ran);
+        using Updater updater = this.NewUpdater(Github(), Allowed, ran);
         await updater.CheckAsync(false);
 
         await updater.InstallAsync(relaunch: true, automatic: false);
@@ -519,7 +519,7 @@ public sealed class UpdateTests : IDisposable
         var ran = new Ran();
         byte[] tampered = [.. Installer];
         tampered[3] ^= 0xFF;
-        using Updater updater = this.Updater(Github(tampered), Allowed, ran);
+        using Updater updater = this.NewUpdater(Github(tampered), Allowed, ran);
         await updater.CheckAsync(false);
 
         await updater.InstallAsync(false, false);
@@ -536,7 +536,7 @@ public sealed class UpdateTests : IDisposable
         Server server = new(url => url.Contains("/releases?", StringComparison.Ordinal)
             ? Ok(Encoding.UTF8.GetBytes("""[{"tag_name":"v0.0.2","assets":[{"name":"Henkan-0.0.2-Setup.exe","browser_download_url":"https://evil.example/Henkan-0.0.2-Setup.exe","size":13}]}]"""))
             : Ok(Installer));
-        using Updater updater = this.Updater(server, Allowed, ran);
+        using Updater updater = this.NewUpdater(server, Allowed, ran);
         await updater.CheckAsync(false);
 
         await updater.InstallAsync(false, false);
@@ -550,7 +550,7 @@ public sealed class UpdateTests : IDisposable
     {
         var ran = new Ran();
         int polls = 0;
-        using Updater updater = this.Updater(Github(), Allowed, ran, busy: () => ++polls < 2);
+        using Updater updater = this.NewUpdater(Github(), Allowed, ran, busy: () => ++polls < 2);
         await updater.CheckAsync(false);
 
         Task install = updater.InstallAsync(false, true);
@@ -567,7 +567,7 @@ public sealed class UpdateTests : IDisposable
     public async Task ACopyThatADeploymentToolManagesIsNeverInstalledOver()
     {
         var ran = new Ran();
-        using Updater updater = this.Updater(Github(), Allowed, ran, kind: InstallKind.Managed);
+        using Updater updater = this.NewUpdater(Github(), Allowed, ran, kind: InstallKind.Managed);
         await updater.CheckAsync(false);
 
         await updater.InstallAsync(false, false);
@@ -603,7 +603,7 @@ public sealed class UpdateTests : IDisposable
     public async Task AnInstallerThatFailsIsReported()
     {
         var ran = new Ran();
-        using Updater updater = this.Updater(Github(), Allowed, ran, exitCode: 5);
+        using Updater updater = this.NewUpdater(Github(), Allowed, ran, exitCode: 5);
         await updater.CheckAsync(false);
 
         await updater.InstallAsync(false, false);
