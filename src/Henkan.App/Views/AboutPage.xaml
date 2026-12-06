@@ -75,7 +75,13 @@
                         </Grid.ColumnDefinitions>
                         <TextBlock
                             Text="{x:Bind ViewModel.UpdateLabel, Mode=OneWay}"
-                            Foreground="{x:Bind ViewModel.UpdateBrush, Mode=OneWay}"
+                            Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.UpdateNotFailed), Mode=OneWay}"
+                            Style="{StaticResource SettingLabelStyle}"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.UpdateTip, Mode=OneWay}" />
+                        <TextBlock
+                            Text="{x:Bind ViewModel.UpdateLabel, Mode=OneWay}"
+                            Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.UpdateFailed), Mode=OneWay}"
+                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
                             Style="{StaticResource SettingLabelStyle}"
                             ToolTipService.ToolTip="{x:Bind ViewModel.UpdateTip, Mode=OneWay}" />
                         <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.UpdatesDisabled), Mode=OneWay}" />
