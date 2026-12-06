@@ -122,6 +122,19 @@ public sealed record AppSettings
     /// <summary>How long a finished toast stays on screen before it fades out.</summary>
     public int ToastLingerMilliseconds { get; init; } = 2500;
 
+    /// <summary>Look for a new version when Henkan starts and every few hours.</summary>
+    public bool CheckForUpdates { get; init; } = true;
+
+    /// <summary>
+    /// Install a new version in the background once no conversion is running. Off
+    /// by default: the installer needs administrator approval, and a prompt nobody
+    /// asked for is worse than an update that waits for a click.
+    /// </summary>
+    public bool AutoInstallUpdates { get; init; }
+
+    /// <summary>Offer releases GitHub marks as pre-release too.</summary>
+    public bool UpdatePreReleases { get; init; }
+
     /// <summary>Schema version of the settings file. See <see cref="SettingsStore.SchemaVersion"/>.</summary>
     public int Version { get; init; } = SettingsStore.SchemaVersion;
 

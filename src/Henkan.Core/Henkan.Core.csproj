@@ -7,6 +7,12 @@
     <EnableDynamicLoading>false</EnableDynamicLoading>
   </PropertyGroup>
 
+  <!-- A build for testing the updater against a feed of its own: dotnet build -p:UpdateTest=true.
+       It is never what gets released; the release workflow does not set it. -->
+  <PropertyGroup Condition="'$(UpdateTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);UPDATE_TEST</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Magick.NET-Q16-AnyCPU" />
     <PackageReference Include="Microsoft.Extensions.Logging" />

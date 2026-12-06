@@ -77,6 +77,24 @@
       <enabledValue><decimal value="1" /></enabledValue>
       <disabledValue><decimal value="0" /></disabledValue>
     </policy>
+    <policy name="Fixed_CheckForUpdates" class="Both" displayName="$(string.CheckForUpdates)" explainText="$(string.CheckForUpdates_Fixed)" key="Software\Policies\Henkan" valueName="CheckForUpdates">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Fixed_AutoInstallUpdates" class="Both" displayName="$(string.AutoInstallUpdates)" explainText="$(string.AutoInstallUpdates_Fixed)" key="Software\Policies\Henkan" valueName="AutoInstallUpdates">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Fixed_UpdatePreReleases" class="Both" displayName="$(string.UpdatePreReleases)" explainText="$(string.UpdatePreReleases_Fixed)" key="Software\Policies\Henkan" valueName="UpdatePreReleases">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
     <policy name="Fixed_Theme" class="Both" displayName="$(string.Theme)" explainText="$(string.Theme_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.Theme)">
       <parentCategory ref="Fixed" />
       <supportedOn ref="SUPPORTED" />
@@ -103,6 +121,12 @@
       <disabledValue><decimal value="0" /></disabledValue>
     </policy>
     <policy name="DisableCustomTools" class="Both" displayName="$(string.DisableCustomTools)" explainText="$(string.DisableCustomTools_Explain)" key="Software\Policies\Henkan" valueName="DisableCustomTools">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="DisableUpdates" class="Both" displayName="$(string.DisableUpdates)" explainText="$(string.DisableUpdates_Explain)" key="Software\Policies\Henkan" valueName="DisableUpdates">
       <parentCategory ref="Fixed" />
       <supportedOn ref="SUPPORTED" />
       <enabledValue><decimal value="1" /></enabledValue>
@@ -165,6 +189,24 @@
       <elements><decimal id="ToastLinger" valueName="ToastLinger" minValue="500" maxValue="60000" /></elements>
     </policy>
     <policy name="Rec_StayOpenWhenFinished" class="Both" displayName="$(string.StayOpenWhenFinished)" explainText="$(string.StayOpenWhenFinished_Rec)" key="Software\Policies\Henkan\Recommended" valueName="StayOpenWhenFinished">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Rec_CheckForUpdates" class="Both" displayName="$(string.CheckForUpdates)" explainText="$(string.CheckForUpdates_Rec)" key="Software\Policies\Henkan\Recommended" valueName="CheckForUpdates">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Rec_AutoInstallUpdates" class="Both" displayName="$(string.AutoInstallUpdates)" explainText="$(string.AutoInstallUpdates_Rec)" key="Software\Policies\Henkan\Recommended" valueName="AutoInstallUpdates">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Rec_UpdatePreReleases" class="Both" displayName="$(string.UpdatePreReleases)" explainText="$(string.UpdatePreReleases_Rec)" key="Software\Policies\Henkan\Recommended" valueName="UpdatePreReleases">
       <parentCategory ref="Recommended" />
       <supportedOn ref="SUPPORTED" />
       <enabledValue><decimal value="1" /></enabledValue>
