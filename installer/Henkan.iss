@@ -68,7 +68,8 @@ Source: "{#Payload}\Henkan.msix"; DestDir: "{tmp}"; Flags: deleteafterinstall; A
 [Run]
 Filename: "explorer.exe"; Parameters: "shell:AppsFolder\{#AppUserModelId}"; Description: "Open Henkan"; Flags: postinstall nowait skipifsilent runasoriginaluser
 ; An update started from inside Henkan passes /RELAUNCH=1 when its window was open: Setup closes it, so it opens it again.
-Filename: "explorer.exe"; Parameters: "shell:AppsFolder\{#AppUserModelId}"; Flags: nowait runasoriginaluser; Check: RelaunchRequested
+; A full path: without shellexec, a bare name is not searched for when run as the original user.
+Filename: "{win}\explorer.exe"; Parameters: "shell:AppsFolder\{#AppUserModelId}"; Flags: nowait runasoriginaluser; Check: RelaunchRequested
 
 [UninstallRun]
 Filename: "powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""Get-AppxPackage -AllUsers -Name '{#PackageName}' | Remove-AppxPackage -AllUsers"""; Flags: runhidden waituntilterminated; RunOnceId: "RemovePackage"
