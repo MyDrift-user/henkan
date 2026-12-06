@@ -1,5 +1,5 @@
 ; Henkan setup, built with Inno Setup 6 by the Release workflow:
-;   ISCC.exe /DAppVersion=0.0.1 /DPayload=<folder> /DThumbprint=<sha1> installer\Henkan.iss
+;   ISCC.exe /DAppVersion=0.0.2 /DPayload=<folder> /DThumbprint=<sha1> installer\Henkan.iss
 ;
 ; Henkan is an MSIX package, because the Explorer menu needs package identity.
 ; This setup is the friendly way to install it: it trusts the certificate the
