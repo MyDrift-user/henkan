@@ -66,13 +66,13 @@ public sealed partial class AboutViewModel : ObservableObject
     public string UpdateLabel => State switch
     {
         UpdateState.Available when AppServices.Updater.Offer is { } o => $"Version {o.Version} is available",
-        UpdateState.Ready when AppServices.Updater.Offer is { } o => $"Version {o.Version} installs when the conversions are done",
+        UpdateState.Ready when AppServices.Updater.Offer is { } o => $"Version {o.Version} waits for conversions to finish",
         UpdateState.Installing when AppServices.Updater.Offer is { } o => $"Installing version {o.Version}",
-        UpdateState.Failed => AppServices.Updater.Problem ?? "The update failed",
+        UpdateState.Failed => AppServices.Updater.Problem?.Contains("look for updates", StringComparison.Ordinal) == true ? "Update check failed" : "Update not installed",
         _ => "Updates",
     };
 
-    public string UpdateTip => (this.UpdatesDisabled ? "Your organization deploys new versions of Henkan, so it does not look for updates itself. " : State switch
+    public string UpdateTip => State == UpdateState.Failed ? AppServices.Updater.Problem ?? string.Empty : (this.UpdatesDisabled ? "Your organization deploys new versions of Henkan, so it does not look for updates itself. " : State switch
     {
         UpdateState.Checking => "Looking for a new version on GitHub. ",
         UpdateState.UpToDate => "Henkan is up to date. ",
