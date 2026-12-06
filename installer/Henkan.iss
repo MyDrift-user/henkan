@@ -67,12 +67,19 @@ Source: "{#Payload}\Henkan.msix"; DestDir: "{tmp}"; Flags: deleteafterinstall; A
 
 [Run]
 Filename: "explorer.exe"; Parameters: "shell:AppsFolder\{#AppUserModelId}"; Description: "Open Henkan"; Flags: postinstall nowait skipifsilent runasoriginaluser
+; An update started from inside Henkan passes /RELAUNCH=1 when its window was open: Setup closes it, so it opens it again.
+Filename: "explorer.exe"; Parameters: "shell:AppsFolder\{#AppUserModelId}"; Flags: nowait runasoriginaluser; Check: RelaunchRequested
 
 [UninstallRun]
 Filename: "powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""Get-AppxPackage -AllUsers -Name '{#PackageName}' | Remove-AppxPackage -AllUsers"""; Flags: runhidden waituntilterminated; RunOnceId: "RemovePackage"
 Filename: "certutil.exe"; Parameters: "-delstore TrustedPeople {#Thumbprint}"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveCertificate"
 
 [Code]
+function RelaunchRequested(): Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
 function Run(const FileName, Params: String; AsOriginalUser: Boolean; var Code: Integer): Boolean;
 begin
   if AsOriginalUser then

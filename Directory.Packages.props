@@ -10,6 +10,7 @@
     <PackageVersion Include="Magick.NET-Q16-AnyCPU" Version="15.1.1" />
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.0" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
   </ItemGroup>

@@ -54,6 +54,14 @@ VALUES
                                     shown. 600 without a value
   ToastLinger             DWORD     500 to 60000 milliseconds a finished card stays up. 2500 without a value
   StayOpenWhenFinished    DWORD     0 off, 1 progress stays up until dismissed even when everything worked
+  CheckForUpdates         DWORD     0 off, 1 on: Henkan looks for a new version on GitHub when it starts and
+                                    every few hours. Off, it only looks when a person asks. On without a value
+  AutoInstallUpdates      DWORD     0 off, 1 on: a new version is downloaded, checked and installed in the
+                                    background once no conversion is running. Windows asks for administrator
+                                    approval, because the installer needs it. Off without a value. Needs
+                                    CheckForUpdates; with that off, nothing is installed by itself
+  UpdatePreReleases       DWORD     0 off, 1 on: releases GitHub marks as pre-release are offered too. Off without a
+                                    value
   Theme                   DWORD     0 follow Windows, 1 dark, 2 light
   ToolPaths               MULTI_SZ  one line per tool, tool=path. Tools: ffmpeg, ghostscript, sevenzip,
                                     libreoffice, or the id of a tool someone added. A REG_SZ works too, with the
@@ -66,8 +74,23 @@ LOCKS (under the fixed keys only: DWORD, 1 turns it on)
   DisableOwnMenuEntries   The Explorer menu shows only the entries of a fixed MenuEntries. People's own
                           entries are kept but not shown, and none can be added or changed. Without a fixed
                           MenuEntries this leaves the menu empty.
+  DisableUpdates          Henkan does not look for updates or install them, not even from Settings, and the
+                          update settings show locked. Use it when you deploy new versions yourself. It beats
+                          CheckForUpdates, AutoInstallUpdates and UpdatePreReleases, fixed or not.
   DisableCustomTools      Tool definitions people wrote, in %LOCALAPPDATA%\Henkan\backends, are not loaded,
                           and none can be added or copied. The built-in tools work as usual.
+
+UPDATES
+  Henkan installed by its Setup updates itself from the releases of github.com/MyDrift-user/henkan, which
+  Settings under About and updates shows. A copy deployed as an MSIX package by a deployment tool, and a build run
+  from a folder, never update themselves: the deployment tool does that, and Settings says so.
+  An installer is run only if its SHA-256 matches the checksum list the release carries, that list is signed
+  with Henkan's release certificate, and the installer itself is signed with it. Anything else is refused and
+  nothing is installed. Releases before 0.0.3 have neither, and are checked against the hash GitHub lists.
+  An update is never installed while a conversion is running. Failing to reach GitHub is retried later with
+  a growing pause and shown nowhere unless a person asked.
+  To roll out versions yourself, set DisableUpdates. To let people update but not decide when, fix
+  AutoInstallUpdates to 1. Fixed values beat what a person chose in Settings, and show there with a lock.
 
 MENU ENTRIES
   MenuEntries names a JSON file in the format of %LOCALAPPDATA%\Henkan\presets.json, for example on a

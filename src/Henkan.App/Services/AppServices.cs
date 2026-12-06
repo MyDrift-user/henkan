@@ -3,6 +3,8 @@ using Henkan.Core.Conversion;
 using Henkan.Core.Presets;
 using Henkan.Core.Settings;
 using Henkan.Core.Tools;
+using Henkan.Core.Updates;
+using System.Reflection;
 using Microsoft.Extensions.Logging;
 
 namespace Henkan.App.Services;
@@ -30,6 +32,17 @@ public static class AppServices
     public static BackendRegistry Registry { get; } = new(Locator, HenkanPaths.BackendsDirectory);
 
     public static ConversionQueue Queue { get; private set; } = null!;
+
+    /// <summary>Looks for and installs new versions of Henkan.</summary>
+    public static Updater Updater { get; private set; } = null!;
+
+    /// <summary>The version this copy is, from the assembly.</summary>
+    public static VersionNumber CurrentVersion { get; } =
+        VersionNumber.TryParse(
+            Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
+            out VersionNumber version)
+            ? version
+            : VersionNumber.Parse("0.0");
 
     /// <summary>Raised on the UI thread after backends were (re)loaded and probed.</summary>
     public static event EventHandler? BackendsChanged;
@@ -97,6 +110,17 @@ public static class AppServices
         Queue = new ConversionQueue(Registry, Settings.Current.MaxParallelConversions);
         Queue.JobFinished += (_, job) => RecordJob(job);
 
+        Updater = new Updater(
+            CurrentVersion,
+            InstallKinds.Detect(),
+            () => UpdateRules.Resolve(Settings.Current, Settings.Policy),
+            () => Queue.HasActiveJobs,
+            UpdateVerifier.Default(),
+            Updater.CreateClient(CurrentVersion),
+            Path.Combine(HenkanPaths.Root, "updates"),
+            log: message => Log.LogInformation("Update: {Message}", message));
+        Updater.CleanFolder();
+
         Registry.BuiltInOnly = Settings.Policy.DisableCustomTools;
         await ReloadBackendsAsync();
         IsReady = true;
@@ -106,6 +130,18 @@ public static class AppServices
             Presets.Presets.Count,
             Registry.Backends.Count,
             string.Join(" ", Environment.GetCommandLineArgs().Skip(1)));
+    }
+
+    /// <summary>
+    /// Starts looking for updates, and installing them when that is on. Only a copy Setup installed
+    /// does either by itself; any other is left to whoever deployed it.
+    /// </summary>
+    public static void StartUpdates(Func<bool> windowOpen)
+    {
+        if (Updater.CanInstall)
+        {
+            _ = Task.Run(() => Updater.RunAsync(windowOpen, CancellationToken.None));
+        }
     }
 
     public static async Task ReloadBackendsAsync()
