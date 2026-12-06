@@ -47,6 +47,15 @@
       <string id="StayOpenWhenFinished">Tenere visibile l'avanzamento finché non viene chiuso, anche se tutto è andato bene</string>
       <string id="StayOpenWhenFinished_Fixed">Un errore resta sempre finché non viene chiuso. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
       <string id="StayOpenWhenFinished_Rec">Un errore resta sempre finché non viene chiuso. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="CheckForUpdates">Cercare gli aggiornamenti automaticamente</string>
+      <string id="CheckForUpdates_Fixed">Henkan cerca una nuova versione su GitHub all'avvio e ogni poche ore. Disattivato, cerca solo su richiesta e non installa nulla da solo. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="CheckForUpdates_Rec">Henkan cerca una nuova versione su GitHub all'avvio e ogni poche ore. Disattivato, cerca solo su richiesta e non installa nulla da solo. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="AutoInstallUpdates">Installare gli aggiornamenti automaticamente</string>
+      <string id="AutoInstallUpdates_Fixed">Una nuova versione viene scaricata, verificata con la firma della release e installata in background quando nessuna conversione è in corso. Windows chiede l'approvazione dell'amministratore, perché il setup la richiede. Disattivato, l'utente installa dalle Impostazioni. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="AutoInstallUpdates_Rec">Una nuova versione viene scaricata, verificata con la firma della release e installata in background quando nessuna conversione è in corso. Windows chiede l'approvazione dell'amministratore, perché il setup la richiede. Disattivato, l'utente installa dalle Impostazioni. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="UpdatePreReleases">Includere le versioni preliminari negli aggiornamenti</string>
+      <string id="UpdatePreReleases_Fixed">Vengono offerte anche le release che GitHub segna come preliminari. Disattivato, solo quelle definitive. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="UpdatePreReleases_Rec">Vengono offerte anche le release che GitHub segna come preliminari. Disattivato, solo quelle definitive. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
       <string id="Theme">Tema</string>
       <string id="Theme_Fixed">Chiaro o scuro, o come impostato in Windows. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
       <string id="Theme_Rec">Chiaro o scuro, o come impostato in Windows. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
@@ -63,6 +72,8 @@
       <string id="DisableOwnMenuEntries_Explain">Il menu di Esplora file mostra solo le voci del criterio fisso Voci di menu. Le voci proprie restano ma non vengono mostrate, e non se ne possono aggiungere o modificare.</string>
       <string id="DisableCustomTools">Consentire solo gli strumenti inclusi in Henkan</string>
       <string id="DisableCustomTools_Explain">Le definizioni di strumenti scritte dagli utenti, in %LOCALAPPDATA%\Henkan\backends, non vengono caricate e non se ne possono aggiungere.</string>
+      <string id="DisableUpdates">Disattivare gli aggiornamenti</string>
+      <string id="DisableUpdates_Explain">Henkan non cerca né installa aggiornamenti, nemmeno dalle Impostazioni. Da usare quando le nuove versioni vengono distribuite dall'amministratore.</string>
     </stringTable>
     <presentationTable>
       <presentation id="MaxParallelConversions"><decimalTextBox refId="MaxParallelConversions" spinStep="1">Conversioni</decimalTextBox></presentation>

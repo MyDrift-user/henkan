@@ -47,6 +47,15 @@
       <string id="StayOpenWhenFinished">Fortschritt bis zum Schließen anzeigen, auch wenn alles geklappt hat</string>
       <string id="StayOpenWhenFinished_Fixed">Ein Fehler bleibt immer, bis er geschlossen wird. Dieser Wert ist fest: Er gilt für alle Betroffenen und ist in der App gesperrt. Ist er nicht konfiguriert, entscheiden die Benutzer selbst.</string>
       <string id="StayOpenWhenFinished_Rec">Ein Fehler bleibt immer, bis er geschlossen wird. Dieser Wert ist ein Standard: Er gilt, bis ein Benutzer in der App einen eigenen Wert wählt, und kann jederzeit geändert werden.</string>
+      <string id="CheckForUpdates">Automatisch nach Updates suchen</string>
+      <string id="CheckForUpdates_Fixed">Henkan sucht beim Start und alle paar Stunden auf GitHub nach einer neuen Version. Aus, sucht es nur auf Anfrage und installiert nichts von selbst. Dieser Wert ist fest: Er gilt für alle Betroffenen und ist in der App gesperrt. Ist er nicht konfiguriert, entscheiden die Benutzer selbst.</string>
+      <string id="CheckForUpdates_Rec">Henkan sucht beim Start und alle paar Stunden auf GitHub nach einer neuen Version. Aus, sucht es nur auf Anfrage und installiert nichts von selbst. Dieser Wert ist ein Standard: Er gilt, bis ein Benutzer in der App einen eigenen Wert wählt, und kann jederzeit geändert werden.</string>
+      <string id="AutoInstallUpdates">Updates automatisch installieren</string>
+      <string id="AutoInstallUpdates_Fixed">Eine neue Version wird heruntergeladen, anhand der Release-Signatur geprüft und im Hintergrund installiert, sobald keine Konvertierung läuft. Windows fragt nach Administratorrechten, da das Setup sie braucht. Aus, installiert der Benutzer in den Einstellungen. Dieser Wert ist fest: Er gilt für alle Betroffenen und ist in der App gesperrt. Ist er nicht konfiguriert, entscheiden die Benutzer selbst.</string>
+      <string id="AutoInstallUpdates_Rec">Eine neue Version wird heruntergeladen, anhand der Release-Signatur geprüft und im Hintergrund installiert, sobald keine Konvertierung läuft. Windows fragt nach Administratorrechten, da das Setup sie braucht. Aus, installiert der Benutzer in den Einstellungen. Dieser Wert ist ein Standard: Er gilt, bis ein Benutzer in der App einen eigenen Wert wählt, und kann jederzeit geändert werden.</string>
+      <string id="UpdatePreReleases">Vorabversionen bei Updates berücksichtigen</string>
+      <string id="UpdatePreReleases_Fixed">Auch auf GitHub als Vorabversion markierte Releases werden angeboten. Aus, nur endgültige Releases. Dieser Wert ist fest: Er gilt für alle Betroffenen und ist in der App gesperrt. Ist er nicht konfiguriert, entscheiden die Benutzer selbst.</string>
+      <string id="UpdatePreReleases_Rec">Auch auf GitHub als Vorabversion markierte Releases werden angeboten. Aus, nur endgültige Releases. Dieser Wert ist ein Standard: Er gilt, bis ein Benutzer in der App einen eigenen Wert wählt, und kann jederzeit geändert werden.</string>
       <string id="Theme">Design</string>
       <string id="Theme_Fixed">Hell oder dunkel, oder wie in Windows eingestellt. Dieser Wert ist fest: Er gilt für alle Betroffenen und ist in der App gesperrt. Ist er nicht konfiguriert, entscheiden die Benutzer selbst.</string>
       <string id="Theme_Rec">Hell oder dunkel, oder wie in Windows eingestellt. Dieser Wert ist ein Standard: Er gilt, bis ein Benutzer in der App einen eigenen Wert wählt, und kann jederzeit geändert werden.</string>
@@ -63,6 +72,8 @@
       <string id="DisableOwnMenuEntries_Explain">Das Explorer-Menü zeigt nur die Einträge der festen Richtlinie Menüeinträge. Eigene Einträge bleiben erhalten, werden aber nicht angezeigt, und es können keine hinzugefügt oder geändert werden.</string>
       <string id="DisableCustomTools">Nur die mit Henkan gelieferten Werkzeuge zulassen</string>
       <string id="DisableCustomTools_Explain">Selbst geschriebene Werkzeugdefinitionen in %LOCALAPPDATA%\Henkan\backends werden nicht geladen, und es können keine hinzugefügt werden.</string>
+      <string id="DisableUpdates">Updates ausschalten</string>
+      <string id="DisableUpdates_Explain">Henkan sucht nicht nach Updates und installiert keine, auch nicht in den Einstellungen. Verwenden Sie dies, wenn Sie neue Versionen selbst verteilen.</string>
     </stringTable>
     <presentationTable>
       <presentation id="MaxParallelConversions"><decimalTextBox refId="MaxParallelConversions" spinStep="1">Konvertierungen</decimalTextBox></presentation>

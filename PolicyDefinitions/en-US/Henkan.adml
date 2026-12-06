@@ -47,6 +47,15 @@
       <string id="StayOpenWhenFinished">Keep progress up until dismissed, even when everything worked</string>
       <string id="StayOpenWhenFinished_Fixed">A failure always stays until it is dismissed. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
       <string id="StayOpenWhenFinished_Rec">A failure always stays until it is dismissed. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="CheckForUpdates">Look for updates automatically</string>
+      <string id="CheckForUpdates_Fixed">Henkan looks for a new version on GitHub when it starts and every few hours. Off, it only looks when a person asks, and nothing is installed by itself. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="CheckForUpdates_Rec">Henkan looks for a new version on GitHub when it starts and every few hours. Off, it only looks when a person asks, and nothing is installed by itself. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="AutoInstallUpdates">Install updates automatically</string>
+      <string id="AutoInstallUpdates_Fixed">A new version is downloaded, checked against the release signature and installed in the background once no conversion is running. Windows asks for administrator approval, as the installer needs it. Off, a person installs from Settings. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="AutoInstallUpdates_Rec">A new version is downloaded, checked against the release signature and installed in the background once no conversion is running. Windows asks for administrator approval, as the installer needs it. Off, a person installs from Settings. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="UpdatePreReleases">Include pre-releases when updating</string>
+      <string id="UpdatePreReleases_Fixed">Releases GitHub marks as pre-release are offered too. Off, only final releases are. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="UpdatePreReleases_Rec">Releases GitHub marks as pre-release are offered too. Off, only final releases are. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
       <string id="Theme">Theme</string>
       <string id="Theme_Fixed">Light or dark, or as Windows is set. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
       <string id="Theme_Rec">Light or dark, or as Windows is set. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
@@ -63,6 +72,8 @@
       <string id="DisableOwnMenuEntries_Explain">The Explorer menu shows only the entries of the fixed Menu entries policy. People's own entries are kept but not shown, and none can be added or changed.</string>
       <string id="DisableCustomTools">Allow only the tools that come with Henkan</string>
       <string id="DisableCustomTools_Explain">Tool definitions people wrote, in %LOCALAPPDATA%\Henkan\backends, are not loaded, and none can be added.</string>
+      <string id="DisableUpdates">Turn off updates</string>
+      <string id="DisableUpdates_Explain">Henkan does not look for updates or install them, not even from Settings. Use this when you deploy new versions yourself.</string>
     </stringTable>
     <presentationTable>
       <presentation id="MaxParallelConversions"><decimalTextBox refId="MaxParallelConversions" spinStep="1">Conversions</decimalTextBox></presentation>

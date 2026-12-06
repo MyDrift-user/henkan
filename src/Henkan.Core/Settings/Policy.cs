@@ -36,12 +36,15 @@ public sealed class Policy
         new("ProgressDelay", "progressDelayMilliseconds", PolicyKind.Number, 0, 10_000),
         new("ToastLinger", "toastLingerMilliseconds", PolicyKind.Number, 500, 60_000),
         new("StayOpenWhenFinished", "stayOpenWhenFinished", PolicyKind.Bool),
+        new("CheckForUpdates", "checkForUpdates", PolicyKind.Bool),
+        new("AutoInstallUpdates", "autoInstallUpdates", PolicyKind.Bool),
+        new("UpdatePreReleases", "updatePreReleases", PolicyKind.Bool),
         new("Theme", "theme", PolicyKind.Choice, Choices: ["System", "Dark", "Light"]),
         new("ToolPaths", "toolPaths", PolicyKind.Map),
     ];
 
     /// <summary>Switches that only exist as fixed values.</summary>
-    public static IReadOnlyList<string> Locks { get; } = ["DisableOwnMenuEntries", "DisableCustomTools"];
+    public static IReadOnlyList<string> Locks { get; } = ["DisableOwnMenuEntries", "DisableCustomTools", "DisableUpdates"];
 
     /// <summary>The value naming a file of menu entries: fixed, they are locked; as a default, they are added once.</summary>
     public const string MenuEntriesValue = "MenuEntries";
@@ -60,6 +63,9 @@ public sealed class Policy
     /// <summary>Tool definitions people wrote are not loaded, and none can be added.</summary>
     public bool DisableCustomTools { get; private init; }
 
+    /// <summary>Henkan neither looks for updates nor installs them, not even when a person asks.</summary>
+    public bool DisableUpdates { get; private init; }
+
     /// <summary>A file of menu entries everyone gets, locked.</summary>
     public string? MenuEntriesFile { get; private init; }
 
@@ -67,7 +73,7 @@ public sealed class Policy
     public string? DefaultMenuEntriesFile { get; private init; }
 
     /// <summary>True when anything at all is fixed, so the app has something to show as managed.</summary>
-    public bool AnyFixed => this.Fixed.Count > 0 || this.DisableOwnMenuEntries || this.DisableCustomTools || this.MenuEntriesFile is not null;
+    public bool AnyFixed => this.Fixed.Count > 0 || this.DisableOwnMenuEntries || this.DisableCustomTools || this.DisableUpdates || this.MenuEntriesFile is not null;
 
     /// <summary>True when a policy fixes this settings property.</summary>
     public bool IsFixed(string property) => this.Fixed.ContainsKey(property);
@@ -78,7 +84,7 @@ public sealed class Policy
 
     /// <summary>A text that differs whenever the policy does, to notice a change.</summary>
     public string Signature =>
-        $"{this.Fixed.ToJsonString()}|{this.Recommended.ToJsonString()}|{this.DisableOwnMenuEntries}|{this.DisableCustomTools}|{this.MenuEntriesFile}|{this.DefaultMenuEntriesFile}";
+        $"{this.Fixed.ToJsonString()}|{this.Recommended.ToJsonString()}|{this.DisableOwnMenuEntries}|{this.DisableCustomTools}|{this.DisableUpdates}|{this.MenuEntriesFile}|{this.DefaultMenuEntriesFile}";
 
     /// <summary>
     /// Builds the policy from raw values: what is fixed under a value name, and what is a default.
@@ -112,6 +118,7 @@ public sealed class Policy
             Recommended = recommended,
             DisableOwnMenuEntries = IsOn(fixedValue("DisableOwnMenuEntries")),
             DisableCustomTools = IsOn(fixedValue("DisableCustomTools")),
+            DisableUpdates = IsOn(fixedValue("DisableUpdates")),
             MenuEntriesFile = PathValue(fixedValue(MenuEntriesValue)),
             DefaultMenuEntriesFile = PathValue(defaultValue(MenuEntriesValue)),
         };
