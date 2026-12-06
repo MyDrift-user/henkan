@@ -14,6 +14,7 @@ public sealed partial class MainWindow : Window
     {
         ["queue"] = typeof(QueuePage),
         ["conversions"] = typeof(ConversionsPage),
+        ["about"] = typeof(AboutPage),
         ["settings"] = typeof(SettingsPage),
     };
 
