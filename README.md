@@ -38,6 +38,17 @@ account. Right-click any file afterwards and pick **Henkan**. It is removed unde
 
 For deployment tools such as Intune, each release also has the plain `.msix` package.
 
+### Updates
+
+**About and updates** looks for a new version on GitHub when Henkan starts and every few
+hours, and says so when there is one. **Install update** downloads it, checks it against
+the release's signed checksum list and the installer's own signature, and runs it
+silently: Windows asks for administrator approval, Henkan closes and starts again, and your
+settings stay. **Install updates automatically** does the same in the background once
+no conversion is running, and **Include pre-releases** offers those too. A copy deployed
+as an `.msix` package is left to whoever deploys it. Administrators can turn all of it off
+or fix it with Group Policy.
+
 ## Highlights
 
 - **Right where you need it.** A single **Henkan** entry in the Windows 11 context menu,
@@ -139,7 +150,8 @@ Every setting can be fixed by an administrator, or given a default that people c
 still change, through Group Policy or the registry (`HKLM` or `HKCU\SOFTWARE\Policies\Henkan`).
 A fixed setting shows a lock in the app. Administrators can also deploy menu entries
 from a file on a share, either locked for everyone or added once to each person's own,
-offer only those, and allow only the tools that ship with Henkan. Henkan picks up a
+offer only those, allow only the tools that ship with Henkan, and turn updates off
+or force automatic installs. Henkan picks up a
 change within 15 seconds, without a restart.
 
 The ADMX and ADML templates, in English, German and Italian, are in
