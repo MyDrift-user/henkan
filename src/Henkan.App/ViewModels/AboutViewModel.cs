@@ -5,8 +5,6 @@ using Henkan.App.Services;
 using Henkan.Core.Settings;
 using Henkan.Core.Updates;
 using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
 
 namespace Henkan.App.ViewModels;
 
@@ -88,8 +86,9 @@ public sealed partial class AboutViewModel : ObservableObject
         _ => this.UpdatesDisabled ? string.Empty : "The installer asks for administrator approval, then Henkan starts again if it was open.",
     };
 
-    public Brush UpdateBrush => (Brush)Application.Current.Resources[
-        State == UpdateState.Failed ? "SystemFillColorCautionBrush" : "TextFillColorPrimaryBrush"];
+    public bool UpdateFailed => State == UpdateState.Failed;
+
+    public bool UpdateNotFailed => State != UpdateState.Failed;
 
     private static bool Locked(string property) => AppServices.Settings.IsFixed(property);
 
