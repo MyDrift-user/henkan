@@ -101,6 +101,9 @@ public sealed record AppSettings
     /// <summary>Write a log file per batch under the logs directory.</summary>
     public bool WriteJobLogs { get; init; }
 
+    /// <summary>The application log also records detail meant for tracking a problem down. Off by default.</summary>
+    public bool VerboseLogging { get; init; }
+
     /// <summary>How a conversion started from the Explorer menu reports itself.</summary>
     public ProgressDisplay ProgressDisplay { get; init; } = ProgressDisplay.Toast;
 

@@ -24,6 +24,9 @@
       <string id="WriteJobLogs">Scrivere un file di log per ogni conversione</string>
       <string id="WriteJobLogs_Fixed">Ogni conversione scrive l'output del suo strumento in %LOCALAPPDATA%\Henkan\logs\jobs. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
       <string id="WriteJobLogs_Rec">Ogni conversione scrive l'output del suo strumento in %LOCALAPPDATA%\Henkan\logs\jobs. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
+      <string id="VerboseLogging">Log dell'applicazione dettagliato</string>
+      <string id="VerboseLogging_Fixed">Il log in %LOCALAPPDATA%\Henkan\logs registra anche dettagli per individuare un problema. Non contiene mai contenuti di file né password. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
+      <string id="VerboseLogging_Rec">Il log in %LOCALAPPDATA%\Henkan\logs registra anche dettagli per individuare un problema. Non contiene mai contenuti di file né password. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>
       <string id="ProgressDisplay">Mostrare l'avanzamento come</string>
       <string id="ProgressDisplay_Fixed">Come si presenta una conversione avviata dal menu di Esplora file. Un errore viene sempre mostrato. Questo valore è fisso: vale per tutti coloro a cui si applica ed è bloccato nell'app. Se non è configurato, ciascuno sceglie da sé.</string>
       <string id="ProgressDisplay_Rec">Come si presenta una conversione avviata dal menu di Esplora file. Un errore viene sempre mostrato. Questo valore è predefinito: vale finché un utente non sceglie un proprio valore nell'app, e gli utenti possono sempre cambiarlo.</string>

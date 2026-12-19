@@ -46,7 +46,9 @@ VALUES
                                     0 rename with a number, 1 overwrite, 2 skip the file, 3 report an error
   WriteJobLogs            DWORD     0 off, 1 each conversion writes its tool's output to
                                     %LOCALAPPDATA%\Henkan\logs\jobs
-  ProgressDisplay         DWORD     how a conversion from the Explorer menu shows itself: 0 stacked cards in a
+  VerboseLogging          DWORD     0 off, 1 the application log in %LOCALAPPDATA%\Henkan\logs also records
+                                    detail for tracking a problem down. Off without a value
+  ProgressDisplay        DWORD     how a conversion from the Explorer menu shows itself: 0 stacked cards in a
                                     screen corner, 1 a floating window, 2 a Windows notification, 3 nothing
                                     unless it fails. A failure is always shown
   ToastCorner             DWORD     where the cards stack: 0 top left, 1 top right, 2 bottom left, 3 bottom right

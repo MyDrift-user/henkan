@@ -31,6 +31,7 @@ public sealed class Policy
         new("DefaultOutputPath", "defaultOutputPathTemplate", PolicyKind.Text),
         new("DefaultConflict", "defaultConflictPolicy", PolicyKind.Choice, Choices: ["rename", "overwrite", "skip", "fail"]),
         new("WriteJobLogs", "writeJobLogs", PolicyKind.Bool),
+        new("VerboseLogging", "verboseLogging", PolicyKind.Bool),
         new("ProgressDisplay", "progressDisplay", PolicyKind.Choice, Choices: ["toast", "window", "notification", "silent"]),
         new("ToastCorner", "toastCorner", PolicyKind.Choice, Choices: ["topLeft", "topRight", "bottomLeft", "bottomRight"]),
         new("ProgressDelay", "progressDelayMilliseconds", PolicyKind.Number, 0, 10_000),

@@ -24,6 +24,9 @@
       <string id="WriteJobLogs">Write a log file for every conversion</string>
       <string id="WriteJobLogs_Fixed">Each conversion writes what its tool printed to %LOCALAPPDATA%\Henkan\logs\jobs. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
       <string id="WriteJobLogs_Rec">Each conversion writes what its tool printed to %LOCALAPPDATA%\Henkan\logs\jobs. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
+      <string id="VerboseLogging">Detailed application log</string>
+      <string id="VerboseLogging_Fixed">The log in %LOCALAPPDATA%\Henkan\logs also records detail for tracking a problem down. It never holds file contents or passwords. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
+      <string id="VerboseLogging_Rec">The log in %LOCALAPPDATA%\Henkan\logs also records detail for tracking a problem down. It never holds file contents or passwords. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>
       <string id="ProgressDisplay">Show progress as</string>
       <string id="ProgressDisplay_Fixed">How a conversion started from the Explorer menu reports itself. A failure is always shown. This value is fixed: it applies to everyone it reaches and is locked in the app. Not configured, people decide for themselves.</string>
       <string id="ProgressDisplay_Rec">How a conversion started from the Explorer menu reports itself. A failure is always shown. This value is a default: it applies until a person picks their own value in the app, and people can always change it.</string>

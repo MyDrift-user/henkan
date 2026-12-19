@@ -41,6 +41,12 @@
       <enabledValue><decimal value="1" /></enabledValue>
       <disabledValue><decimal value="0" /></disabledValue>
     </policy>
+    <policy name="Fixed_VerboseLogging" class="Both" displayName="$(string.VerboseLogging)" explainText="$(string.VerboseLogging_Fixed)" key="Software\Policies\Henkan" valueName="VerboseLogging">
+      <parentCategory ref="Fixed" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
     <policy name="Fixed_ProgressDisplay" class="Both" displayName="$(string.ProgressDisplay)" explainText="$(string.ProgressDisplay_Fixed)" key="Software\Policies\Henkan" presentation="$(presentation.ProgressDisplay)">
       <parentCategory ref="Fixed" />
       <supportedOn ref="SUPPORTED" />
@@ -153,6 +159,12 @@
       </enum></elements>
     </policy>
     <policy name="Rec_WriteJobLogs" class="Both" displayName="$(string.WriteJobLogs)" explainText="$(string.WriteJobLogs_Rec)" key="Software\Policies\Henkan\Recommended" valueName="WriteJobLogs">
+      <parentCategory ref="Recommended" />
+      <supportedOn ref="SUPPORTED" />
+      <enabledValue><decimal value="1" /></enabledValue>
+      <disabledValue><decimal value="0" /></disabledValue>
+    </policy>
+    <policy name="Rec_VerboseLogging" class="Both" displayName="$(string.VerboseLogging)" explainText="$(string.VerboseLogging_Rec)" key="Software\Policies\Henkan\Recommended" valueName="VerboseLogging">
       <parentCategory ref="Recommended" />
       <supportedOn ref="SUPPORTED" />
       <enabledValue><decimal value="1" /></enabledValue>

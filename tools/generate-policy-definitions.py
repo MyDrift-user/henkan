@@ -73,6 +73,12 @@ VALUES = [
       "Jede Konvertierung schreibt die Ausgabe ihres Werkzeugs nach %LOCALAPPDATA%\\Henkan\\logs\\jobs.",
       "Ogni conversione scrive l'output del suo strumento in %LOCALAPPDATA%\\Henkan\\logs\\jobs."],
      None),
+    ("VerboseLogging", "bool", None,
+     ["Detailed application log", "Ausführliches Anwendungsprotokoll", "Log dell'applicazione dettagliato"],
+     ["The log in %LOCALAPPDATA%\\Henkan\\logs also records detail for tracking a problem down. It never holds file contents or passwords.",
+      "Das Protokoll in %LOCALAPPDATA%\\Henkan\\logs enthält auch Details zur Fehlersuche. Es enthält nie Dateiinhalte oder Passwörter.",
+      "Il log in %LOCALAPPDATA%\\Henkan\\logs registra anche dettagli per individuare un problema. Non contiene mai contenuti di file né password."],
+     None),
     ("ProgressDisplay", "choice", [
         ["Stacked cards in a screen corner", "Gestapelte Karten in einer Bildschirmecke", "Schede impilate in un angolo dello schermo"],
         ["A floating window", "Ein schwebendes Fenster", "Una finestra mobile"],
