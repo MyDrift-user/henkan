@@ -30,6 +30,17 @@ public sealed class OfficeBackend : IConversionBackend
     private const int ExcelTypePdf = 0;
     private const int ExcelTypeXps = 1;
 
+    /// <summary>msoAutomationSecurityForceDisable: no macro in a converted file ever runs.</summary>
+    private const int MacrosDisabled = 3;
+
+    /// <summary>
+    /// Given to every open. A document without a password ignores it; one with a
+    /// password fails at once instead of showing a prompt nobody can see.
+    /// </summary>
+    private const string NoPassword = "henkan-no-password";
+
+    private static readonly SemaphoreSlim OneAtATime = new(1, 1);
+
     public OfficeBackend(BackendDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -87,37 +98,64 @@ public sealed class OfficeBackend : IConversionBackend
         context.Write($"Automating {operation} to produce \"{Path.GetFileName(context.OutputPath)}\".");
         context.Report(0.1d);
 
-        // A dialog Office decides to show anyway blocks the automation call for
-        // good, and the hidden instance behind it would outlive the job. When the
-        // job is cancelled or times out, the instance this job started is ended;
-        // one it merely attached to, as PowerPoint does, is left alone.
-        var owned = new OwnedProcesses();
-        using CancellationTokenRegistration ending = cancellationToken.Register(owned.EndAll);
+        // ponytail: one Office conversion at a time across the process. Parallel
+        // automation of the same application is fragile, and the processes a job
+        // started are told apart by what appeared while it started one.
+        await OneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
 
-        // Office automation expects a single-threaded apartment. The thread pool
-        // is multi-threaded, so the call gets its own STA thread.
-        await RunOnStaThreadAsync(
-            () =>
-            {
-                switch (operation.ToLowerInvariant())
+        // The time limit counts from here, not from the wait for the one before.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (this.Definition.TimeoutSeconds > 0)
+        {
+            timeout.CancelAfter(TimeSpan.FromSeconds(this.Definition.TimeoutSeconds));
+        }
+
+        try
+        {
+            // A dialog Office decides to show anyway blocks the automation call for
+            // good, and the hidden instance behind it would outlive the job. When the
+            // job is cancelled or times out, the instance this job started is ended;
+            // one it merely attached to, as PowerPoint does, is left alone.
+            var owned = new OwnedProcesses();
+            using CancellationTokenRegistration ending = timeout.Token.Register(owned.EndAll);
+
+            // Office automation expects a single-threaded apartment. The thread pool
+            // is multi-threaded, so the call gets its own STA thread.
+            await RunOnStaThreadAsync(
+                () =>
                 {
-                    case "word":
-                        ConvertWord(context, mode, owned);
-                        break;
+                    switch (operation.ToLowerInvariant())
+                    {
+                        case "word":
+                            ConvertWord(context, mode, owned);
+                            break;
 
-                    case "excel":
-                        ConvertExcel(context, mode, owned);
-                        break;
+                        case "excel":
+                            ConvertExcel(context, mode, owned);
+                            break;
 
-                    case "powerpoint":
-                        ConvertPowerPoint(context, mode, owned, cancellationToken);
-                        break;
+                        case "powerpoint":
+                            ConvertPowerPoint(context, mode, owned, timeout.Token);
+                            break;
 
-                    default:
-                        throw new ConversionFailedException($"Unknown Office operation \"{operation}\".");
-                }
-            },
-            cancellationToken).ConfigureAwait(false);
+                        default:
+                            throw new ConversionFailedException($"Unknown Office operation \"{operation}\".");
+                    }
+                },
+                timeout.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (timeout.IsCancellationRequested && ex is not ConversionFailedException)
+        {
+            // Ending Office under a call makes the call fail with an RPC error;
+            // what really happened is the cancel or the timeout.
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new ConversionFailedException(
+                $"Office took longer than {this.Definition.TimeoutSeconds} seconds and was stopped.", ex);
+        }
+        finally
+        {
+            OneAtATime.Release();
+        }
 
         if (!File.Exists(context.OutputPath))
         {
@@ -139,11 +177,12 @@ public sealed class OfficeBackend : IConversionBackend
             application = CreateApplication("Word.Application", owned);
             application.Visible = false;
             application.DisplayAlerts = 0;
+            application.AutomationSecurity = MacrosDisabled;
 
             documents = application.Documents;
 
-            // FileName, ConfirmConversions, ReadOnly, AddToRecentFiles
-            document = documents.Open(context.InputPath, false, true, false);
+            // FileName, ConfirmConversions, ReadOnly, AddToRecentFiles, PasswordDocument
+            document = documents.Open(context.InputPath, false, true, false, NoPassword);
 
             if (mode.Equals("saveas", StringComparison.OrdinalIgnoreCase))
             {
@@ -229,9 +268,12 @@ public sealed class OfficeBackend : IConversionBackend
             application = CreateApplication("Excel.Application", owned);
             application.Visible = false;
             application.DisplayAlerts = false;
+            application.AutomationSecurity = MacrosDisabled;
 
             workbooks = application.Workbooks;
-            workbook = workbooks.Open(context.InputPath, 0, true);
+
+            // Filename, UpdateLinks, ReadOnly, Format, Password
+            workbook = workbooks.Open(context.InputPath, 0, true, Type.Missing, NoPassword);
 
             if (mode.Equals("saveas", StringComparison.OrdinalIgnoreCase))
             {
@@ -281,6 +323,7 @@ public sealed class OfficeBackend : IConversionBackend
         try
         {
             application = CreateApplication("PowerPoint.Application", owned);
+            application.AutomationSecurity = MacrosDisabled;
 
             presentations = application.Presentations;
 

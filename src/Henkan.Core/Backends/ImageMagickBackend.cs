@@ -1,5 +1,6 @@
 using System.Globalization;
 using ImageMagick;
+using ImageMagick.Configuration;
 
 namespace Henkan.Core.Backends;
 
@@ -15,6 +16,45 @@ namespace Henkan.Core.Backends;
 /// </remarks>
 public sealed class ImageMagickBackend : IConversionBackend
 {
+    /// <summary>
+    /// What ImageMagick may do with a file it is handed.
+    /// </summary>
+    /// <remarks>
+    /// ImageMagick decides what a file is by its content, not its name, so an
+    /// "image" can turn out to be a script (MSL, MVG), a list of other files to
+    /// read (<c>@names</c>), a URL to fetch, or PostScript for an external
+    /// interpreter. None of that is converting a picture, and all of it has been
+    /// a way in before. PDF and PostScript can still be written; reading them is
+    /// Ghostscript's job, in its own safe mode. External delegates as a whole stay
+    /// allowed: SVG asks for Inkscape first and only falls back to the built-in
+    /// renderer when it is missing, not when a policy refuses it.
+    /// </remarks>
+    private const string SecurityPolicy = """
+        <policymap>
+          <policy domain="coder" rights="none" pattern="{MSL,MVG,URL,HTTP,HTTPS,FTP,EPHEMERAL,SHOW,WIN,X}" />
+          <policy domain="coder" rights="write" pattern="{PS,PS2,PS3,EPS,EPI,EPSF,EPSI,EPT,PDF,XPS,PCL}" />
+          <policy domain="path" rights="none" pattern="@*" />
+        </policymap>
+        """;
+
+    /// <summary>Applies <see cref="SecurityPolicy"/> once per process; null when it worked, else why not.</summary>
+    private static readonly Lazy<string?> Initialized = new(() =>
+    {
+        try
+        {
+            IConfigurationFiles files = ConfigurationFiles.Default;
+            files.Policy.Data = SecurityPolicy;
+            string folder = Path.Combine(Settings.HenkanPaths.TemporaryDirectory, $"magick-{Environment.ProcessId}");
+            Directory.CreateDirectory(folder);
+            MagickNET.Initialize(files, folder);
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return ex.Message;
+        }
+    });
+
     public ImageMagickBackend(BackendDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -29,6 +69,13 @@ public sealed class ImageMagickBackend : IConversionBackend
     {
         try
         {
+            // Without its policy ImageMagick is not run at all.
+            if (Initialized.Value is { } problem)
+            {
+                this.Availability = BackendAvailability.Unavailable($"ImageMagick could not be set up safely: {problem}");
+                return Task.FromResult(this.Availability);
+            }
+
             // Touching the native library here surfaces a missing or mismatched
             // runtime as an unavailable backend rather than a crash mid-job.
             string version = MagickNET.Version;
@@ -100,7 +147,7 @@ public sealed class ImageMagickBackend : IConversionBackend
 
     private static void WriteImage(ConversionContext context, CancellationToken cancellationToken)
     {
-        using var image = new MagickImage(context.InputPath);
+        using MagickImage image = Read(context.InputPath);
         cancellationToken.ThrowIfCancellationRequested();
 
         context.Report(0.25d);
@@ -117,11 +164,18 @@ public sealed class ImageMagickBackend : IConversionBackend
     /// ambiguous, and for a few of them it reaches for an external delegate that
     /// is not installed instead of the coder that is built in.
     /// </summary>
+    /// <remarks>
+    /// Through a stream, never by name. ImageMagick reads a file name as a small
+    /// language: a <c>%</c> is a placeholder, <c>[1]</c> picks a frame, a prefix
+    /// names a format, and a path past 260 characters cannot be opened at all.
+    /// "50%off.png" came out as "500ff.png".
+    /// </remarks>
     private static void Write(IMagickImage<ushort> image, ConversionContext context)
     {
         if (TryResolveFormat(context.Target.OutputExtension, out MagickFormat format))
         {
-            image.Write(context.OutputPath, format);
+            using FileStream file = File.Create(context.OutputPath);
+            image.Write(file, format);
             return;
         }
 
@@ -132,11 +186,38 @@ public sealed class ImageMagickBackend : IConversionBackend
     {
         if (TryResolveFormat(context.Target.OutputExtension, out MagickFormat format))
         {
-            frames.Write(context.OutputPath, format);
+            using FileStream file = File.Create(context.OutputPath);
+            frames.Write(file, format);
             return;
         }
 
         frames.Write(context.OutputPath);
+    }
+
+    /// <summary>
+    /// Reads through a stream, for the reasons <see cref="Write(IMagickImage{ushort}, ConversionContext)"/> gives.
+    /// The content decides the format; only a file whose format cannot be told
+    /// from its content, such as TGA, is read as its extension says.
+    /// </summary>
+    private static MagickImage Read(string path) =>
+        ReadWithFallback(path, stream => new MagickImage(stream), (stream, settings) => new MagickImage(stream, settings));
+
+    private static MagickImageCollection ReadAll(string path) =>
+        ReadWithFallback(path, stream => new MagickImageCollection(stream), (stream, settings) => new MagickImageCollection(stream, settings));
+
+    private static T ReadWithFallback<T>(string path, Func<Stream, T> read, Func<Stream, MagickReadSettings, T> readAs)
+    {
+        using FileStream stream = File.OpenRead(path);
+
+        try
+        {
+            return read(stream);
+        }
+        catch (MagickException) when (TryResolveFormat(Path.GetExtension(path), out MagickFormat format))
+        {
+            stream.Position = 0;
+            return readAs(stream, new MagickReadSettings { Format = format });
+        }
     }
 
     private static bool TryResolveFormat(string outputExtension, out MagickFormat format) =>
@@ -150,7 +231,7 @@ public sealed class ImageMagickBackend : IConversionBackend
     /// </summary>
     private static void WriteAnimation(ConversionContext context, CancellationToken cancellationToken)
     {
-        using var frames = new MagickImageCollection(context.InputPath);
+        using MagickImageCollection frames = ReadAll(context.InputPath);
         cancellationToken.ThrowIfCancellationRequested();
 
         context.Report(0.25d);
@@ -193,7 +274,7 @@ public sealed class ImageMagickBackend : IConversionBackend
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var page = new MagickImage(inputs[i]);
+            MagickImage page = Read(inputs[i]);
             ApplyCommonOptions(page, context);
             pages.Add(page);
 
@@ -213,13 +294,14 @@ public sealed class ImageMagickBackend : IConversionBackend
         IReadOnlyList<int> sizes = ParseSizes(context.Options.GetString("IconSizes"));
 
         using var frames = new MagickImageCollection();
+        using MagickImage source = Read(context.InputPath);
+        ApplyCommonOptions(source, context);
 
         foreach (int size in sizes)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var frame = new MagickImage(context.InputPath);
-            ApplyCommonOptions(frame, context);
+            IMagickImage<ushort> frame = source.Clone();
             frame.Resize(new MagickGeometry((uint)size, (uint)size) { IgnoreAspectRatio = false });
             frames.Add(frame);
         }
