@@ -50,7 +50,7 @@
                         <FontIcon Glyph="&#xE9F5;" />
                     </tk:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.MaxParallelLocked), Mode=OneWay}" />
+                        <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.MaxParallelLocked), Mode=OneWay}" />
                         <NumberBox
                             Width="{StaticResource SettingsControlWidth}"
                             AutomationProperties.Name="Conversions at the same time"
@@ -68,7 +68,7 @@
                         <FontIcon Glyph="&#xE8B7;" />
                     </tk:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.OutputPathLocked), Mode=OneWay}" />
+                        <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.OutputPathLocked), Mode=OneWay}" />
                         <TextBox
                             Width="{StaticResource SettingsControlWidth}"
                             AutomationProperties.Name="Where results go, for new menu entries"
@@ -85,7 +85,7 @@
                         <FontIcon Glyph="&#xE8C8;" />
                     </tk:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ConflictLocked), Mode=OneWay}" />
+                        <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ConflictLocked), Mode=OneWay}" />
                         <ComboBox
                             Width="{StaticResource SettingsControlWidth}"
                             AutomationProperties.Name="When the result already exists"
@@ -108,7 +108,7 @@
                         <FontIcon Glyph="&#xEA8F;" />
                     </tk:SettingsExpander.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ProgressDisplayLocked), Mode=OneWay}" />
+                        <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ProgressDisplayLocked), Mode=OneWay}" />
                         <ComboBox
                             Width="{StaticResource SettingsControlWidth}"
                             AutomationProperties.Name="Show progress as"
@@ -181,7 +181,7 @@
                         <FontIcon Glyph="&#xE790;" />
                     </tk:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ThemeLocked), Mode=OneWay}" />
+                        <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ThemeLocked), Mode=OneWay}" />
                         <ComboBox
                             Width="{StaticResource SettingsControlWidth}"
                             AutomationProperties.Name="Theme"
@@ -201,7 +201,7 @@
                         <FontIcon Glyph="&#xE9F9;" />
                     </tk:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.JobLogsLocked), Mode=OneWay}" />
+                        <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.JobLogsLocked), Mode=OneWay}" />
                         <ToggleSwitch
                             Style="{StaticResource CardToggleStyle}"
                             AutomationProperties.Name="Write a log file for every conversion"
@@ -216,7 +216,7 @@
                         <FontIcon Glyph="&#xEBE8;" />
                     </tk:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.VerboseLocked), Mode=OneWay}" />
+                        <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.VerboseLocked), Mode=OneWay}" />
                         <ToggleSwitch
                             Style="{StaticResource CardToggleStyle}"
                             AutomationProperties.Name="Detailed application log"
