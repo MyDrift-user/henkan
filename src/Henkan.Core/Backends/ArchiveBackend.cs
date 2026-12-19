@@ -450,6 +450,7 @@ public sealed partial class ArchiveBackend : IConversionBackend
         try
         {
             process.Kill(entireProcessTree: true);
+            process.WaitForExit(5000);
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
         {

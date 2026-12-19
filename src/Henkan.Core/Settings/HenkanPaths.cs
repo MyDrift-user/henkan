@@ -40,17 +40,31 @@ public static class HenkanPaths
     /// Removes scratch directories left behind by a previous run that was killed
     /// before its jobs could clean up after themselves.
     /// </summary>
-    public static void CleanTemporaryDirectory()
+    /// <remarks>
+    /// Only ones a day old. Henkan and henkanc can run side by side, and a folder
+    /// another process is converting in right now is not left over: deleting it
+    /// between two steps of its conversion breaks that conversion.
+    /// </remarks>
+    public static void CleanTemporaryDirectory() => CleanTemporaryDirectory(TemporaryDirectory, TimeSpan.FromDays(1));
+
+    public static void CleanTemporaryDirectory(string root, TimeSpan olderThan)
     {
-        if (!Directory.Exists(TemporaryDirectory))
+        if (!Directory.Exists(root))
         {
             return;
         }
 
-        foreach (string directory in Directory.EnumerateDirectories(TemporaryDirectory))
+        DateTime cutoff = DateTime.UtcNow - olderThan;
+
+        foreach (string directory in Directory.EnumerateDirectories(root))
         {
             try
             {
+                if (Directory.GetLastWriteTimeUtc(directory) > cutoff)
+                {
+                    continue;
+                }
+
                 Directory.Delete(directory, recursive: true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

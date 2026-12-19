@@ -52,6 +52,20 @@ public sealed class ConversionContext
     /// <summary>Receives command lines and tool output for the job log.</summary>
     public Action<string>? Log { get; init; }
 
+    /// <summary>The same conversion with a different scratch folder.</summary>
+    public ConversionContext WithTemporaryDirectory(string directory) => new()
+    {
+        Definition = this.Definition,
+        Target = this.Target,
+        InputPath = this.InputPath,
+        Inputs = this.Inputs,
+        OutputPath = this.OutputPath,
+        Options = this.Options,
+        TemporaryDirectory = directory,
+        Progress = this.Progress,
+        Log = this.Log,
+    };
+
     public void Report(double value) => this.Progress?.Report(Math.Clamp(value, 0d, 1d));
 
     public void Write(string message) => this.Log?.Invoke(message);

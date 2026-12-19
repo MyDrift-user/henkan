@@ -20,6 +20,7 @@
   "successExitCodes": [
     0
   ],
+  "outputHandling": "temporaryDirectory",
   "argumentPrefix": [
     {
       "value": "-dNOPAUSE -dBATCH -dQUIET -dSAFER"
@@ -27,8 +28,8 @@
   ],
   "argumentSuffix": [
     {
-      "value": "-sOutputFile={output}",
-      "comment": "Ghostscript wants the path glued to the switch. Quoting is handled by the engine, not the template."
+      "value": "-sOutputFile={tempDir}\\henkan-output.{outputExt}",
+      "comment": "Ghostscript reads a % in the output name as a page number pattern, so it writes to a fixed name in its own folder and the engine moves the result into place. The path is glued to the switch; quoting is handled by the engine, not the template."
     },
     {
       "value": "{inputs}",

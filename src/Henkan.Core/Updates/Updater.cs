@@ -229,7 +229,13 @@ public sealed class Updater : IDisposable
                 this.log("Administrator approval was declined.");
                 this.Set(UpdateState.Available, automatic ? null : "Administrator approval was declined.");
             }
-            catch (Exception ex) when (ex is HttpRequestException or IOException or TaskCanceledException or Win32Exception)
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                // Closing while it waited or downloaded: the offer still stands.
+                this.Set(UpdateState.Available);
+                throw;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or TaskCanceledException or Win32Exception)
             {
                 this.failures++;
                 this.log($"Update download failed: {ex.Message}");

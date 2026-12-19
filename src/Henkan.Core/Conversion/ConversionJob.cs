@@ -24,7 +24,18 @@ public enum ConversionState
 /// </summary>
 public sealed class ConversionJob : INotifyPropertyChanged
 {
+    /// <summary>Lines kept from the start of a log, where the command line is, once it grows past <see cref="MaxLogLines"/>.</summary>
+    private const int LogHead = 100;
+
+    /// <summary>
+    /// A long encode prints a progress line every half second, and a batch keeps
+    /// every job; without a ceiling the logs alone grow by megabytes per file.
+    /// </summary>
+    private const int MaxLogLines = 2000;
+
     private readonly List<string> log = [];
+    private int logDropped;
+    private string? partial;
     private readonly Lock logGate = new();
     private readonly SynchronizationContext? notifications;
     private readonly IOutputReservation? reservation;
@@ -155,7 +166,14 @@ public sealed class ConversionJob : INotifyPropertyChanged
         {
             lock (this.logGate)
             {
-                return [.. this.log];
+                if (this.logDropped == 0)
+                {
+                    return [.. this.log];
+                }
+
+                List<string> lines = [.. this.log];
+                lines.Insert(LogHead, $"... {this.logDropped} lines left out ...");
+                return lines;
             }
         }
     }
@@ -207,13 +225,32 @@ public sealed class ConversionJob : INotifyPropertyChanged
             this.reservation?.Reserve(destination);
             Directory.CreateDirectory(scratch);
 
+            bool directory = this.Target.Target.OutputIsDirectory;
+
+            // A file being overwritten is only replaced once the new one is
+            // complete. Written in place, a failed or cancelled conversion would
+            // leave neither the old file nor a new one. The staged copy keeps the
+            // name, so tools that pick the format from the extension still do.
+            string? staged = !directory && File.Exists(destination)
+                ? Path.Combine(scratch, "result", Path.GetFileName(destination))
+                : null;
+
+            if (staged is not null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
+            }
+
+            // Only what this job created is removed on failure: unpacking into a
+            // folder that was already there must never delete what was in it.
+            this.partial = directory && Directory.Exists(destination) ? null : staged ?? destination;
+
             var context = new ConversionContext
             {
                 Definition = this.Target.Backend.Definition,
                 Target = this.Target.Target,
                 InputPath = this.InputPath,
                 Inputs = this.Inputs,
-                OutputPath = destination,
+                OutputPath = staged ?? destination,
                 Options = this.Options,
                 TemporaryDirectory = scratch,
                 Progress = new Progress<double>(value => this.Progress = value),
@@ -222,10 +259,26 @@ public sealed class ConversionJob : INotifyPropertyChanged
 
             await this.Target.Backend.ExecuteAsync(context, cancellationToken).ConfigureAwait(false);
 
-            this.ApplyInputAction();
+            if (staged is not null)
+            {
+                File.Move(staged, destination, overwrite: true);
+            }
 
+            this.partial = null;
             this.Progress = 1d;
             this.State = ConversionState.Succeeded;
+
+            // After the result is safe: a source that cannot be deleted or moved
+            // is worth a note, not the loss of a conversion that worked.
+            try
+            {
+                this.ApplyInputAction();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
+            {
+                this.Append(ex.ToString());
+                this.Message = $"Converted, but the original was left in place: {ex.Message}";
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -302,49 +355,98 @@ public sealed class ConversionJob : INotifyPropertyChanged
         }
     }
 
+    /// <summary>
+    /// Does what the menu entry says with the originals: every one of them, since
+    /// a selection packed into one archive is as converted as a single file.
+    /// </summary>
     private void ApplyInputAction()
     {
-        switch (this.Preset.AfterConversion)
+        if (this.Preset.AfterConversion == InputAction.Keep)
         {
-            case InputAction.Keep:
-                return;
+            return;
+        }
 
-            case InputAction.Delete:
-                File.Delete(this.InputPath);
-                this.Append("Deleted the original.");
-                return;
+        foreach (string input in this.Inputs)
+        {
+            bool folder = Directory.Exists(input);
 
-            case InputAction.Recycle:
-                Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(
-                    this.InputPath,
-                    Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
-                    Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-                this.Append("Moved the original to the recycle bin.");
-                return;
+            switch (this.Preset.AfterConversion)
+            {
+                case InputAction.Delete:
+                    if (folder)
+                    {
+                        Directory.Delete(input, recursive: true);
+                    }
+                    else
+                    {
+                        File.Delete(input);
+                    }
 
-            case InputAction.Archive:
-                VariableContext context = VariableContext.Create(
-                    this.InputPath,
-                    this.OutputPath!,
-                    HenkanPaths.TemporaryDirectory,
-                    this.Options);
+                    this.Append($"Deleted the original \"{input}\".");
+                    break;
 
-                string archive = TemplateRenderer.RenderText(this.Preset.ArchivePathTemplate, context.Lookup);
-                if (!Path.IsPathRooted(archive))
-                {
-                    archive = Path.Combine(Path.GetDirectoryName(this.InputPath) ?? string.Empty, archive);
-                }
+                case InputAction.Recycle:
+                    if (folder)
+                    {
+                        Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(
+                            input,
+                            Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                            Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                    }
+                    else
+                    {
+                        Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(
+                            input,
+                            Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                            Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                    }
 
-                Directory.CreateDirectory(Path.GetDirectoryName(archive)!);
-                File.Move(this.InputPath, File.Exists(archive) ? OutputPathResolver.NextFreeName(archive) : archive);
-                this.Append($"Moved the original to \"{archive}\".");
-                return;
+                    this.Append($"Moved the original \"{input}\" to the recycle bin.");
+                    break;
+
+                case InputAction.Archive:
+                    VariableContext context = VariableContext.Create(
+                        input,
+                        this.OutputPath!,
+                        HenkanPaths.TemporaryDirectory,
+                        this.Options);
+
+                    string archive = TemplateRenderer.RenderText(this.Preset.ArchivePathTemplate, context.Lookup);
+                    if (!Path.IsPathRooted(archive))
+                    {
+                        archive = Path.Combine(Path.GetDirectoryName(input) ?? string.Empty, archive);
+                    }
+
+                    archive = Path.GetFullPath(archive);
+                    Directory.CreateDirectory(Path.GetDirectoryName(archive)!);
+
+                    if (File.Exists(archive) || Directory.Exists(archive))
+                    {
+                        archive = OutputPathResolver.NextFreeName(archive, folder);
+                    }
+
+                    if (folder)
+                    {
+                        Directory.Move(input, archive);
+                    }
+                    else
+                    {
+                        File.Move(input, archive);
+                    }
+
+                    this.Append($"Moved the original to \"{archive}\".");
+                    break;
+            }
         }
     }
 
+    /// <summary>Removes what an unfinished conversion wrote, and only that.</summary>
     private void DeletePartialOutput()
     {
-        if (this.OutputPath is null)
+        string? path = this.partial;
+        this.partial = null;
+
+        if (path is null)
         {
             return;
         }
@@ -353,19 +455,19 @@ public sealed class ConversionJob : INotifyPropertyChanged
         {
             if (this.Target.Target.OutputIsDirectory)
             {
-                if (Directory.Exists(this.OutputPath))
+                if (Directory.Exists(path))
                 {
-                    Directory.Delete(this.OutputPath, recursive: true);
+                    Directory.Delete(path, recursive: true);
                 }
             }
-            else if (File.Exists(this.OutputPath))
+            else if (File.Exists(path))
             {
-                File.Delete(this.OutputPath);
+                File.Delete(path);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            this.Append($"Could not remove the partial output \"{this.OutputPath}\".");
+            this.Append($"Could not remove the partial output \"{path}\".");
         }
     }
 
@@ -373,6 +475,14 @@ public sealed class ConversionJob : INotifyPropertyChanged
     {
         lock (this.logGate)
         {
+            // The start and the most recent lines are what explain a failure;
+            // the middle of a long progress stream is not.
+            if (this.log.Count >= MaxLogLines)
+            {
+                this.log.RemoveAt(LogHead);
+                this.logDropped++;
+            }
+
             this.log.Add(line);
         }
     }
