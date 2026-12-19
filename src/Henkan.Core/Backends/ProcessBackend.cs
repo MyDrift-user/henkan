@@ -70,6 +70,11 @@ public sealed class ProcessBackend : IConversionBackend
             return this.Availability = BackendAvailability.Available(resolution.Path);
         }
 
+        if (ProbeCache.Shared.TryGet(this.Definition.Id, resolution.Path!, out string? known))
+        {
+            return this.Availability = BackendAvailability.Available(resolution.Path, known);
+        }
+
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -109,6 +114,7 @@ public sealed class ProcessBackend : IConversionBackend
                 }
             }
 
+            ProbeCache.Shared.Put(this.Definition.Id, resolution.Path!, version);
             return this.Availability = BackendAvailability.Available(resolution.Path, version);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)

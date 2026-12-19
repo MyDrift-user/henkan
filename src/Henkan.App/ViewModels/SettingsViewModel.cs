@@ -18,6 +18,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         this.Load();
         AppServices.SettingsChanged += (_, _) => this.Load();
+
+        // The tools are probed after the window opens.
+        AppServices.BackendsChanged += (_, _) => this.OnPropertyChanged(nameof(this.Tools));
     }
 
     [ObservableProperty]

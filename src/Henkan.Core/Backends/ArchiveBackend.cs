@@ -69,6 +69,11 @@ public sealed partial class ArchiveBackend : IConversionBackend
 
         this.executablePath = resolution.Path;
 
+        if (ProbeCache.Shared.TryGet(this.Definition.Id, resolution.Path!, out string? known))
+        {
+            return this.Availability = BackendAvailability.Available(resolution.Path, known);
+        }
+
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -78,10 +83,10 @@ public sealed partial class ArchiveBackend : IConversionBackend
             // so the exit code says nothing useful and only the banner is read.
             (_, string output) = await this.RunAsync([], null, timeout.Token).ConfigureAwait(false);
             Match version = VersionPattern().Match(output);
+            string? found = version.Success ? version.Groups[1].Value : null;
 
-            return this.Availability = BackendAvailability.Available(
-                resolution.Path,
-                version.Success ? version.Groups[1].Value : null);
+            ProbeCache.Shared.Put(this.Definition.Id, resolution.Path!, found);
+            return this.Availability = BackendAvailability.Available(resolution.Path, found);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || cancellationToken.IsCancellationRequested)
         {
