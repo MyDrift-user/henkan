@@ -16,6 +16,8 @@ internal sealed class MenuFile
 
     public List<MenuEntry> Entries { get; set; } = [];
 
+    private const long MaximumBytes = 1024 * 1024;
+
     public static string Path { get; } = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Henkan",
@@ -32,10 +34,36 @@ internal sealed class MenuFile
             }
 
             using FileStream stream = File.OpenRead(Path);
+
+            // Read on every right click: a file far beyond any real menu is not
+            // worth the time it would take, and is treated as no menu.
+            if (stream.Length > MaximumBytes)
+            {
+                ShellLog.Write($"{Path} is {stream.Length} bytes, more than {MaximumBytes}; ignored.");
+                return new MenuFile();
+            }
+
             MenuFile? loaded = JsonSerializer.Deserialize(stream, MenuFileJsonContext.Default.MenuFile);
-            return loaded is { Version: 1 } ? loaded : new MenuFile();
+            if (loaded is not { Version: 1 })
+            {
+                return new MenuFile();
+            }
+
+            // A null in the file arrives as null whatever the property says, and
+            // nothing called from Explorer may trip over it.
+            loaded.Executable ??= string.Empty;
+            loaded.Entries = [.. (loaded.Entries ?? []).Where(e => e is not null && !string.IsNullOrEmpty(e.Id))];
+
+            foreach (MenuEntry entry in loaded.Entries)
+            {
+                entry.Name ??= entry.Id;
+                entry.Group ??= string.Empty;
+                entry.Extensions = [.. (entry.Extensions ?? []).Where(x => x is not null)];
+            }
+
+            return loaded;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
         {
             return new MenuFile();
         }
