@@ -52,6 +52,17 @@ public sealed partial class AboutViewModel : ObservableObject
     /// <summary>Installing by itself needs looking by itself, and a copy Setup installed.</summary>
     public bool AutoInstallApplies => AppServices.Updater.CanInstall && this.CheckForUpdates;
 
+    /// <summary>What installing by itself does, or why it is off here, for the row's tooltip.</summary>
+    public string AutoInstallTip => AppServices.Updater.Kind switch
+    {
+        _ when this.AutoInstallLocked => "Managed by your organization",
+        InstallKind.Managed => "This copy was deployed as a package, so new versions come from whoever deploys it, not from Henkan.",
+        InstallKind.Unpackaged => "This copy was not installed with Setup, so it cannot install updates itself.",
+        _ when !AppServices.Updater.CanInstall => "This copy cannot install updates itself.",
+        _ when !this.CheckForUpdates => "Needs Look for updates automatically.",
+        _ => "In the background, once no conversion is running. Windows asks for administrator approval first. Off, you install from here.",
+    };
+
     private static UpdateState State => AppServices.Updater.State;
 
     /// <summary>Spinning while something is being done, in a slot that is always there.</summary>
@@ -122,6 +133,7 @@ public sealed partial class AboutViewModel : ObservableObject
     {
         this.Save();
         this.OnPropertyChanged(nameof(this.AutoInstallApplies));
+        this.OnPropertyChanged(nameof(this.AutoInstallTip));
     }
 
     partial void OnAutoInstallUpdatesChanged(bool value) => this.Save();
