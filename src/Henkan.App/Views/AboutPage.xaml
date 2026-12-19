@@ -53,7 +53,6 @@
                             <FontIcon
                                 Style="{StaticResource WarningIconStyle}"
                                 FontSize="16"
-                                controls:Motion.Fade="True"
                                 Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.UpdateFailed), Mode=OneWay}" />
                             <TextBlock Text="{x:Bind ViewModel.UpdateLabel, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         </StackPanel>
