@@ -55,8 +55,8 @@ WelcomeLabel2=This installs [name/ver], which converts files from the Explorer r
 
 [Files]
 ; The package goes last: installing it needs the certificate and the runtime
-; beside it, and its AfterInstall does the installing. An error there rolls the
-; whole setup back.
+; beside it, and its AfterInstall does the installing. An error there is shown
+; and makes Setup exit with code 1.
 Source: "..\src\Henkan.App\Assets\Henkan.ico"; DestDir: "{app}"
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"
 Source: "..\THIRD-PARTY-NOTICES.md"; DestDir: "{app}"
@@ -90,13 +90,38 @@ begin
   Result := Result and (Code = 0);
 end;
 
+var
+  PackageError: String;
+
+// An exception in AfterInstall does not stop Setup: it shows "Internal error", carries on and
+// exits with 0, so a silent update that installed nothing looked like one that worked. The
+// error is kept instead, shown, and turned into Setup's exit code, which Henkan's updater reads.
+procedure Fail(const Message: String);
+begin
+  PackageError := Message;
+  Log(Message);
+  SuppressibleMsgBox(Message, mbCriticalError, MB_OK, IDOK);
+end;
+
+function GetCustomSetupExitCode(): Integer;
+begin
+  if PackageError <> '' then
+    Result := 1
+  else
+    Result := 0;
+end;
+
 procedure InstallPackage();
 var
   Code: Integer;
+  Reason: AnsiString;
 begin
   WizardForm.StatusLabel.Caption := 'Trusting the signing certificate...';
   if not Run('certutil.exe', '-f -addstore TrustedPeople "' + ExpandConstant('{tmp}\Henkan.cer') + '"', False, Code) then
-    RaiseException('Windows did not accept Henkan''s signing certificate (code ' + IntToStr(Code) + ').');
+  begin
+    Fail('Windows did not accept Henkan''s signing certificate (code ' + IntToStr(Code) + ').');
+    exit;
+  end;
 
   // As the user who started the setup, not the administrator account that may
   // have been used to elevate it: a package is registered per user.
@@ -108,5 +133,10 @@ begin
       ' -Package "' + ExpandConstant('{tmp}\Henkan.msix') + '"' +
       ' -Dependencies "' + ExpandConstant('{tmp}\Dependencies') + '"' +
       ' -Log "' + ExpandConstant('{tmp}\install.log') + '"', True, Code) then
-    RaiseException('Henkan could not be installed (code ' + IntToStr(Code) + '). If an older test version of Henkan is installed, remove it under Settings > Apps first, then run this setup again.');
+  begin
+    // What Windows said, into Setup's own log, since {tmp} is gone afterwards.
+    if LoadStringFromFile(ExpandConstant('{tmp}\install.log'), Reason) then
+      Log(String(Reason));
+    Fail('Henkan could not be installed (code ' + IntToStr(Code) + '). If an older test version of Henkan is installed, remove it under Settings > Apps first, then run this setup again.');
+  end;
 end;

@@ -79,7 +79,10 @@ seconds and applies a change to the open window and the Explorer menu file. `Pro
 context-menu launch while a window is open lands in the existing queue.
 
 `Controls/OptionEditor` is the piece that renders a schema. It groups by `group`, hides
-by `visibleWhen`, and writes into an `OptionValueSet`. The Conversions page uses it for a menu entry's settings; the
+by `visibleWhen`, and writes into an `OptionValueSet`. Each option is a Community Toolkit
+`SettingsCard`, advanced ones fold into a `SettingsExpander`, as on the Settings and About
+pages. `Controls/Motion` holds the app's motion: page slides, and fades for rows that come
+and go, attached only while Windows' "Animation effects" is on. The Conversions page uses it for a menu entry's settings; the
 same control could render a backend's shared options or anything else shaped like a
 schema.
 
@@ -97,8 +100,10 @@ exports, and `[GeneratedComInterface]`/`[GeneratedComClass]` provide the COM plu
 without runtime reflection.
 
 The handler reads `context-menu.json`, shows one `Henkan` entry with a submenu of the
-presets whose filters accept every selected item, and launches the app with
-`--preset <id> --run <files>`. Presets only: conversions are started from here, and
+presets whose filters accept every selected item, and launches the `Henkan.exe` beside
+its own DLL with `--preset <id> --run <files>`. A selection too long for a command line
+goes in a list under `handoff\` in the data folder, passed as `--files-from <list>`, which
+the app reads and deletes. Presets only: conversions are started from here, and
 the application itself has nowhere to drop a file, so an entry that opened it with
 the selection would be promising something that does not exist. It has no reference to Core on
 purpose: the DLL stays small, starts fast, and cannot be broken by a change elsewhere.
