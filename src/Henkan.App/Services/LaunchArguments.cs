@@ -51,14 +51,19 @@ public sealed record LaunchArguments(IReadOnlyList<string> Files, string? Preset
                 continue;
             }
 
+            // A selection too big for a command line, in a list the shell extension wrote.
+            if (arg.Equals("--files-from", StringComparison.OrdinalIgnoreCase) && cursor.MoveNext())
+            {
+                files.AddRange(ReadHandOff(cursor.Current).Where(IsInput).Select(Path.GetFullPath));
+                continue;
+            }
+
             if (arg.StartsWith("--", StringComparison.Ordinal))
             {
                 continue;
             }
 
-            // A folder is a legitimate thing to archive, so both are accepted and
-            // the target decides which it can take.
-            if ((File.Exists(arg) || Directory.Exists(arg)) && !IsSelf(arg))
+            if (IsInput(arg))
             {
                 files.Add(Path.GetFullPath(arg));
             }
@@ -67,12 +72,48 @@ public sealed record LaunchArguments(IReadOnlyList<string> Files, string? Preset
         return new LaunchArguments(files, presetId, run);
     }
 
+    /// <summary>The folder the shell extension hands big selections over in.</summary>
+    public static string HandOffDirectory { get; } = Path.Combine(Henkan.Core.Settings.HenkanPaths.Root, "handoff");
+
+    /// <summary>
+    /// A folder is a legitimate thing to archive, so both are accepted and the target decides
+    /// which it can take. Henkan itself is not, though a file of the same name elsewhere is.
+    /// </summary>
+    private static bool IsInput(string path) =>
+        (File.Exists(path) || Directory.Exists(path))
+        && !string.Equals(Path.GetFullPath(path), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Reads and deletes a hand-off list. Only a file in <see cref="HandOffDirectory"/> is read,
+    /// so a command line cannot make Henkan delete anything else.
+    /// </summary>
+    private static string[] ReadHandOff(string list)
+    {
+        try
+        {
+            string full = Path.GetFullPath(list);
+
+            if (!string.Equals(Path.GetDirectoryName(full), HandOffDirectory, StringComparison.OrdinalIgnoreCase) || !File.Exists(full))
+            {
+                return [];
+            }
+
+            string[] lines = File.ReadAllLines(full);
+            File.Delete(full);
+            return [.. lines.Where(l => l.Length > 0)];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return [];
+        }
+    }
+
     public static LaunchArguments FromActivation(AppActivationArguments activation)
     {
         return activation.Kind switch
         {
             ExtendedActivationKind.Launch when activation.Data is ILaunchActivatedEventArgs launch =>
-                Parse(StripExecutable(SplitCommandLine(launch.Arguments))),
+                Parse(StripExecutable(Henkan.Core.Conversion.CommandLineText.Split(launch.Arguments))),
 
             ExtendedActivationKind.File when activation.Data is IFileActivatedEventArgs files =>
                 new LaunchArguments([.. files.Files.Select(f => f.Path)], null, false),
@@ -108,57 +149,4 @@ public sealed record LaunchArguments(IReadOnlyList<string> Files, string? Preset
         return Path.GetFileName(path).Equals(ExecutableName, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// Splits a raw command line the way the C runtime does: whitespace separates,
-    /// double quotes group, a backslash escapes only a following quote.
-    /// </summary>
-    public static IReadOnlyList<string> SplitCommandLine(string commandLine)
-    {
-        var result = new List<string>();
-        var current = new System.Text.StringBuilder();
-        bool inQuotes = false;
-        bool hasToken = false;
-
-        for (int i = 0; i < commandLine.Length; i++)
-        {
-            char c = commandLine[i];
-
-            if (c == '\\' && i + 1 < commandLine.Length && commandLine[i + 1] == '"')
-            {
-                current.Append('"');
-                hasToken = true;
-                i++;
-                continue;
-            }
-
-            if (c == '"')
-            {
-                inQuotes = !inQuotes;
-                hasToken = true;
-                continue;
-            }
-
-            if (!inQuotes && char.IsWhiteSpace(c))
-            {
-                if (hasToken)
-                {
-                    result.Add(current.ToString());
-                    current.Clear();
-                    hasToken = false;
-                }
-
-                continue;
-            }
-
-            current.Append(c);
-            hasToken = true;
-        }
-
-        if (hasToken)
-        {
-            result.Add(current.ToString());
-        }
-
-        return result;
-    }
 }

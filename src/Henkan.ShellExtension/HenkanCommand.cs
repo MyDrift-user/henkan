@@ -43,9 +43,8 @@ internal sealed partial class HenkanCommand : IExplorerCommand
 
     public int GetIcon(nint items, out nint icon)
     {
-        MenuFile menu = MenuFile.Load();
-        icon = File.Exists(menu.Executable)
-            ? Marshal.StringToCoTaskMemUni(menu.Executable + ",0")
+        icon = Launcher.AppExecutable is { } app
+            ? Marshal.StringToCoTaskMemUni(app + ",0")
             : 0;
         return icon == 0 ? Hresult.NotImplemented : Hresult.Ok;
     }
@@ -260,15 +259,32 @@ internal static class ShellItems
     {
         var paths = new List<ShellItem>();
 
+        try
+        {
+            Read(itemsPointer, paths);
+        }
+        catch (Exception ex)
+        {
+            // Whatever a shell item does, the menu is not the place for it to
+            // surface: no entry is better than a broken right click.
+            ShellLog.Write($"ReadItems failed: {ex.GetType().Name} {ex.Message}");
+            paths.Clear();
+        }
+
+        return paths;
+    }
+
+    private static void Read(nint itemsPointer, List<ShellItem> paths)
+    {
         if (itemsPointer == 0)
         {
-            return paths;
+            return;
         }
 
         object wrapper = ComServer.Wrappers.GetOrCreateObjectForComInstance(itemsPointer, CreateObjectFlags.UniqueInstance);
         if (wrapper is not IShellItemArray array || array.GetCount(out uint count) != Hresult.Ok)
         {
-            return paths;
+            return;
         }
 
         for (uint i = 0; i < count; i++)
@@ -296,14 +312,18 @@ internal static class ShellItems
 
                         // A folder is a legitimate thing to archive, so it is
                         // kept; what cannot be converted is filtered later by the
-                        // entries themselves.
-                        if (Directory.Exists(path))
+                        // entries themselves. What it is comes from the attributes
+                        // the shell already holds, not from the disk: this runs on
+                        // every right click, and a thousand files on a network
+                        // share would be a thousand round trips before the menu
+                        // can open. A zip is a folder to the shell, and a stream.
+                        const uint Folder = 0x20000000, FileSystem = 0x40000000, Stream = 0x00400000;
+
+                        if (item.GetAttributes(Folder | FileSystem | Stream, out uint attributes) >= 0
+                            && (attributes & FileSystem) != 0)
                         {
-                            paths.Add(new ShellItem(path, IsDirectory: true));
-                        }
-                        else if (File.Exists(path))
-                        {
-                            paths.Add(new ShellItem(path, IsDirectory: false));
+                            bool directory = (attributes & Folder) != 0 && (attributes & Stream) == 0;
+                            paths.Add(new ShellItem(path, directory));
                         }
                     }
                     finally
@@ -317,14 +337,57 @@ internal static class ShellItems
                 Marshal.Release(itemPointer);
             }
         }
-
-        return paths;
     }
 }
 
 /// <summary>Starts the app with the selection.</summary>
-internal static class Launcher
+internal static unsafe partial class Launcher
 {
+    /// <summary>Henkan.exe in the folder this DLL was loaded from, or null when it is not there.</summary>
+    public static string? AppExecutable { get; } = FindAppExecutable();
+
+    private static string? FindAppExecutable()
+    {
+        try
+        {
+            // Any address inside this module names it.
+            nint address = (nint)(delegate* unmanaged<int>)&ComServer.DllCanUnloadNow;
+
+            if (!GetModuleHandleExW(0x4 | 0x2, address, out nint module))
+            {
+                return null;
+            }
+
+            char* buffer = stackalloc char[1024];
+            uint length = GetModuleFileNameW(module, buffer, 1024);
+
+            if (length == 0 || length >= 1024)
+            {
+                return null;
+            }
+
+            string? folder = Path.GetDirectoryName(new string(buffer, 0, (int)length));
+            string candidate = Path.Combine(folder ?? string.Empty, "Henkan.exe");
+            return File.Exists(candidate) ? candidate : null;
+        }
+        catch (Exception ex)
+        {
+            ShellLog.Write($"Could not find Henkan.exe beside the extension: {ex.Message}");
+            return null;
+        }
+    }
+
+    // GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetModuleHandleExW(uint flags, nint address, out nint module);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial uint GetModuleFileNameW(nint module, char* fileName, uint size);
+
+    /// <summary>Above this many characters of paths, they are handed over in a file.</summary>
+    private const int HandOffLength = 24_000;
+
     public static void Launch(string? presetId, IReadOnlyList<ShellItem> paths, bool run)
     {
         // A conversion with nothing to convert is not worth starting a process
@@ -334,11 +397,9 @@ internal static class Launcher
             return;
         }
 
-        MenuFile menu = MenuFile.Load();
-
-        // The app records its own path. If that is stale, the execution alias
-        // declared in the package manifest resolves through the shell instead.
-        string executable = File.Exists(menu.Executable) ? menu.Executable : "henkan.exe";
+        // The app beside this DLL in the package, never a path read from a file
+        // anyone can edit. The execution alias is the fallback.
+        string executable = AppExecutable ?? "henkan.exe";
 
         var startInfo = new ProcessStartInfo(executable)
         {
@@ -356,16 +417,30 @@ internal static class Launcher
             startInfo.ArgumentList.Add("--run");
         }
 
-        foreach (ShellItem item in paths)
-        {
-            startInfo.ArgumentList.Add(item.Path);
-        }
-
         try
         {
+            // A command line holds 32767 characters, a few hundred paths. A bigger
+            // selection goes in a list file the app reads and deletes.
+            if (paths.Sum(p => p.Path.Length + 3) > HandOffLength)
+            {
+                string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Henkan", "handoff");
+                Directory.CreateDirectory(folder);
+                string list = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".txt");
+                File.WriteAllLines(list, paths.Select(p => p.Path));
+                startInfo.ArgumentList.Add("--files-from");
+                startInfo.ArgumentList.Add(list);
+            }
+            else
+            {
+                foreach (ShellItem item in paths)
+                {
+                    startInfo.ArgumentList.Add(item.Path);
+                }
+            }
+
             Process.Start(startInfo)?.Dispose();
         }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             // A surrogate has no window to complain in, so the trace log is the
             // only place this can go. It is the difference between a diagnosable
