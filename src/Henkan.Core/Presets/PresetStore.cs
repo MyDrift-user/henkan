@@ -39,18 +39,34 @@ public sealed class PresetStore
     /// Every entry in use: the managed ones, then the user's own, unless a
     /// policy allows only the managed ones.
     /// </summary>
-    public IReadOnlyList<Preset> Presets => this.OwnLocked ? this.managed : [.. this.managed, .. this.presets];
+    public IReadOnlyList<Preset> Presets
+    {
+        get
+        {
+            ManagedState state = this.policyState;
+            return state.OwnLocked ? state.Entries : [.. state.Entries, .. this.presets];
+        }
+    }
 
     /// <summary>The user's own entries, whether a policy shows them or not.</summary>
     public IReadOnlyList<Preset> OwnPresets => this.presets;
 
     /// <summary>True when a policy allows only the entries it deploys, so the user's own cannot be changed.</summary>
-    public bool OwnLocked { get; private set; }
+    public bool OwnLocked => this.policyState.OwnLocked;
 
     public string? LastError { get; private set; }
 
     /// <summary>Why the managed entries could not be read, when a policy names a file that is not usable.</summary>
-    public string? PolicyError { get; private set; }
+    public string? PolicyError => this.policyState.Error;
+
+    /// <summary>
+    /// What the policy deploys, replaced in one step. The policy is re-read on a
+    /// background thread while the window and the menu read the entries; a reader
+    /// in between must see the old entries or the new ones, never none.
+    /// </summary>
+    private volatile ManagedState policyState = new([], false, null);
+
+    private sealed record ManagedState(List<Preset> Entries, bool OwnLocked, string? Error);
 
     public IReadOnlyList<Preset> Load()
     {
@@ -93,19 +109,15 @@ public sealed class PresetStore
     {
         ArgumentNullException.ThrowIfNull(policy);
 
-        this.OwnLocked = policy.DisableOwnMenuEntries;
-        this.PolicyError = null;
-        this.managed = [];
-
         if (policy.MenuEntriesFile is not { } file)
         {
+            this.policyState = new([], policy.DisableOwnMenuEntries, null);
             return;
         }
 
         (List<Preset>? entries, string? error) = ReadPolicyFile(file);
-        this.PolicyError = error;
 
-        this.managed = [.. (entries ?? []).Select((p, i) => p with
+        List<Preset> managed = [.. (entries ?? []).Select((p, i) => p with
         {
             Id = ManagedIdPrefix + p.Id,
             IsManaged = true,
@@ -115,6 +127,8 @@ public sealed class PresetStore
             IsVariant = true,
             SortOrder = i * 10 - 100_000,
         })];
+
+        this.policyState = new(managed, policy.DisableOwnMenuEntries, error);
     }
 
     /// <summary>
@@ -140,7 +154,7 @@ public sealed class PresetStore
 
         if (entries is null)
         {
-            this.PolicyError = error;
+            this.policyState = this.policyState with { Error = error };
             return [.. alreadyAdded];
         }
 

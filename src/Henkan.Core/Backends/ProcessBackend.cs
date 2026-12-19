@@ -140,6 +140,16 @@ public sealed class ProcessBackend : IConversionBackend
 
         string executablePath = this.Availability.ResolvedPath!;
 
+        // A tool that names its own output writes into a folder of its own, so
+        // what it wrote is the only thing there. The job's scratch folder may
+        // already hold the file an earlier step of a pipeline produced.
+        if (this.Definition.OutputHandling == OutputHandling.TemporaryDirectory)
+        {
+            string own = Path.Combine(context.TemporaryDirectory, "run-" + Guid.NewGuid().ToString("n")[..8]);
+            Directory.CreateDirectory(own);
+            context = context.WithTemporaryDirectory(own);
+        }
+
         VariableContext variables = VariableContext.Create(
             context.InputPath,
             context.OutputPath,
@@ -307,6 +317,10 @@ public sealed class ProcessBackend : IConversionBackend
             if (!process.HasExited)
             {
                 process.Kill(entireProcessTree: true);
+
+                // Until it has really gone it still holds the half-written
+                // output open, and removing that would fail.
+                process.WaitForExit(5000);
             }
         }
         catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or SystemException)
