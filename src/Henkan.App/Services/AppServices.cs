@@ -55,7 +55,7 @@ public static class AppServices
     /// </summary>
     public static event EventHandler? SettingsChanged;
 
-    public static async Task InitializeAsync()
+    public static void Initialize()
     {
         try
         {
@@ -123,11 +123,31 @@ public static class AppServices
         Updater.CleanFolder();
 
         Registry.BuiltInOnly = Settings.Policy.DisableCustomTools;
-        await ReloadBackendsAsync();
+
+        // The tools are loaded and probed without holding up the window: it shows at once and the
+        // pages fill in on BackendsChanged. A conversion waits for BackendsLoaded instead.
+        BackendsLoaded = LoadBackendsAsync();
+    }
+
+    /// <summary>Done once the tools have been loaded and probed for the first time.</summary>
+    public static Task BackendsLoaded { get; private set; } = Task.CompletedTask;
+
+    private static async Task LoadBackendsAsync()
+    {
+        try
+        {
+            await ReloadBackendsAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.LogError(ex, "Could not load the tools");
+        }
+
         IsReady = true;
 
         Log.LogInformation(
-            "Ready. {Presets} presets, {Backends} backends, arguments: {Arguments}",
+            "Ready after {Elapsed} ms. {Presets} presets, {Backends} backends, arguments: {Arguments}",
+            (int)(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds,
             Presets.Presets.Count,
             Registry.Backends.Count,
             string.Join(" ", Environment.GetCommandLineArgs().Skip(1)));

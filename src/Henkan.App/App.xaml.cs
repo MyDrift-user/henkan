@@ -42,7 +42,7 @@ public partial class App : Application
     /// </summary>
     public BatchViewModel Batch => this.batch ??= new BatchViewModel();
 
-    protected override async void OnLaunched(LaunchActivatedEventArgs args)
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         // Captured once, here, because a redirected activation has to reach this
         // thread whether or not a window happens to exist at the time. Toast mode
@@ -51,7 +51,7 @@ public partial class App : Application
 
         try
         {
-            await AppServices.InitializeAsync();
+            AppServices.Initialize();
         }
         catch (Exception ex)
         {
@@ -142,7 +142,7 @@ public partial class App : Application
     {
         if (launch is { Run: true, PresetId: not null, HasWork: true })
         {
-            this.RunBatch(launch);
+            _ = this.RunBatchAsync(launch);
             return;
         }
 
@@ -158,12 +158,15 @@ public partial class App : Application
         this.ShowMainWindow();
     }
 
-    private void RunBatch(LaunchArguments launch)
+    private async Task RunBatchAsync(LaunchArguments launch)
     {
         BatchViewModel batchModel = this.Batch;
 
         try
         {
+            // The tools load in the background; a conversion needs to know which are there.
+            await AppServices.BackendsLoaded;
+
             Preset? preset = AppServices.Presets.Find(launch.PresetId!);
 
             if (preset is null)
@@ -353,6 +356,14 @@ public partial class App : Application
 
         this.ApplyTheme(AppServices.Settings.Current.Theme);
         this.window.Activate();
+
+        // How long a start takes until there is something to look at, for the log.
+        if (this.window.Content is FrameworkElement content)
+        {
+            content.Loaded += (_, _) => AppServices.Log.LogInformation(
+                "Window shown after {Elapsed} ms.",
+                (int)(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds);
+        }
     }
 
     /// <summary>
