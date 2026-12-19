@@ -28,11 +28,13 @@ public sealed class ToolLocator
         roots.Add(Path.Combine(baseDirectory, "tools"));
 
         // During a developer build the binaries live in the repository rather
-        // than beside the executable, so walk up looking for build\tools.
+        // than beside the executable, so walk up looking for build\tools. Only a
+        // folder beside the solution counts: walking up from an installed copy
+        // reaches C:\, where any user can create build\tools and plant a tool.
         for (DirectoryInfo? directory = new(baseDirectory); directory is not null; directory = directory.Parent)
         {
             string candidate = Path.Combine(directory.FullName, "build", "tools");
-            if (Directory.Exists(candidate))
+            if (Directory.Exists(candidate) && File.Exists(Path.Combine(directory.FullName, "Henkan.sln")))
             {
                 roots.Add(candidate);
                 break;
