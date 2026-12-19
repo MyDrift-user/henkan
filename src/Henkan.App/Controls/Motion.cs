@@ -24,7 +24,7 @@ public static class Motion
     /// <summary>
     /// Fades and slides an element in when it becomes visible and out when it is collapsed,
     /// the way Windows Settings brings in a row that starts to apply. Not for anything inside a
-    /// SettingsExpander's items: its repeater then leaves the first item blank.
+    /// SettingsCard's content or a SettingsExpander's items: there the element never shows.
     /// </summary>
     public static readonly DependencyProperty FadeProperty = DependencyProperty.RegisterAttached(
         "Fade", typeof(bool), typeof(Motion), new PropertyMetadata(false, OnFadeChanged));
