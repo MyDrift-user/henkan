@@ -62,13 +62,20 @@ public sealed partial class AboutViewModel : ObservableObject
     public bool CanInstallUpdate =>
         !this.UpdatesDisabled && AppServices.Updater.CanInstall && AppServices.Updater.Offer is not null && State is UpdateState.Available or UpdateState.Failed;
 
-    /// <summary>Only what there is something to do about is said; the rest is in the tooltip.</summary>
+    /// <summary>
+    /// The state in the words all three apps use: up to date, a version available, downloading,
+    /// installing, failed. Why it failed is in the tooltip.
+    /// </summary>
     public string UpdateLabel => State switch
     {
+        _ when this.UpdatesDisabled => "Updates",
+        UpdateState.Checking => "Checking for updates",
+        UpdateState.UpToDate => "Henkan is up to date",
         UpdateState.Available when AppServices.Updater.Offer is { } o => $"Version {o.Version} is available",
-        UpdateState.Ready when AppServices.Updater.Offer is { } o => $"Version {o.Version} waits for conversions to finish",
+        UpdateState.Downloading when AppServices.Updater.Offer is { } o => $"Downloading version {o.Version}",
+        UpdateState.Ready when AppServices.Updater.Offer is { } o => $"Version {o.Version} installs once conversions finish",
         UpdateState.Installing when AppServices.Updater.Offer is { } o => $"Installing version {o.Version}",
-        UpdateState.Failed => AppServices.Updater.Problem?.Contains("look for updates", StringComparison.Ordinal) == true ? "Update check failed" : "Update not installed",
+        UpdateState.Failed => "Update failed",
         _ => "Updates",
     };
 
@@ -87,8 +94,6 @@ public sealed partial class AboutViewModel : ObservableObject
     };
 
     public bool UpdateFailed => State == UpdateState.Failed;
-
-    public bool UpdateNotFailed => State != UpdateState.Failed;
 
     private static bool Locked(string property) => AppServices.Settings.IsFixed(property);
 

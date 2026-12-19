@@ -5,6 +5,7 @@ using Henkan.Core.Presets;
 using Henkan.Core.Settings;
 using Microsoft.Extensions.Logging;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 
@@ -100,14 +101,31 @@ public partial class App : Application
             _ => ElementTheme.Default,
         };
 
-        if (this.window?.Content is FrameworkElement main)
+        ApplyTheme(this.window, resolved);
+        ApplyTheme(this.progress, resolved);
+    }
+
+    /// <summary>
+    /// Themes a window's content and its caption buttons. The content extends into the title bar,
+    /// and the minimise, maximise and close buttons are drawn by Windows in the theme Windows
+    /// started the app in unless told otherwise, so with Henkan dark on a light Windows they
+    /// were black on black.
+    /// </summary>
+    public static void ApplyTheme(Window? target, ElementTheme theme)
+    {
+        if (target?.Content is FrameworkElement content)
         {
-            main.RequestedTheme = resolved;
+            content.RequestedTheme = theme;
         }
 
-        if (this.progress?.Content is FrameworkElement batchWindow)
+        if (target is not null)
         {
-            batchWindow.RequestedTheme = resolved;
+            target.AppWindow.TitleBar.PreferredTheme = theme switch
+            {
+                ElementTheme.Light => TitleBarTheme.Light,
+                ElementTheme.Dark => TitleBarTheme.Dark,
+                _ => TitleBarTheme.UseDefaultAppMode,
+            };
         }
     }
 

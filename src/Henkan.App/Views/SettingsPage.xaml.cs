@@ -19,4 +19,8 @@ public sealed partial class SettingsPage : Page
 
     /// <summary>A setting that applies at all and is not fixed by a policy.</summary>
     public static bool Editable(bool applies, bool locked) => applies && !locked;
+
+    /// <summary>A check for what works, a warning for what does not.</summary>
+    public static Style StateIconStyle(bool works) =>
+        (Style)Application.Current.Resources[works ? "AvailableIconStyle" : "WarningIconStyle"];
 }

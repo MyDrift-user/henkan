@@ -96,7 +96,7 @@ public sealed class ToastPresenter : IProgressPresenter
     {
         // A failure stays put. Anything else has said all it has to say, so it
         // goes of its own accord after long enough to have been noticed.
-        if (job.State is ConversionState.Failed)
+        if (NeedsReading(job))
         {
             this.dispatcher.TryEnqueue(() => this.Find(job)?.ShowQuietly());
             return;
@@ -129,11 +129,15 @@ public sealed class ToastPresenter : IProgressPresenter
         this.Reflow();
         toast.ShowQuietly();
 
-        if (job.IsFinished && job.State is not ConversionState.Failed)
+        if (job.IsFinished && !NeedsReading(job))
         {
             this.Expire(job);
         }
     }
+
+    /// <summary>A failure, or a result that came with a note, stays until it is dismissed.</summary>
+    private static bool NeedsReading(ConversionJob job) =>
+        job.State is ConversionState.Failed || (job.State is ConversionState.Succeeded && job.Message is not null);
 
     private void Expire(ConversionJob job)
     {

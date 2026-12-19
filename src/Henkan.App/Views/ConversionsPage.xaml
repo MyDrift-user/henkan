@@ -569,12 +569,11 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Settings" FontWeight="SemiBold" ToolTipService.ToolTip="{x:Bind local:ConversionsPage.Tip(ViewModel.EntryDifferences), Mode=OneWay}" />
-                            <controls:OptionEditor x:Name="ValuesEditor" ValuesChanged="OnOptionsChanged" Margin="0,8,0,0" />
-                        </StackPanel>
-                    </Border>
+                    <!-- One card per option, like Windows Settings, rather than a card of rows. -->
+                    <StackPanel Spacing="4" Margin="0,8,0,8">
+                        <TextBlock Text="Settings" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="1,0,0,4" ToolTipService.ToolTip="{x:Bind local:ConversionsPage.Tip(ViewModel.EntryDifferences), Mode=OneWay}" />
+                        <controls:OptionEditor x:Name="ValuesEditor" ValuesChanged="OnOptionsChanged" />
+                    </StackPanel>
 
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="12">

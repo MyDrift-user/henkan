@@ -1,7 +1,5 @@
 using System.Text.RegularExpressions;
 using Henkan.Core.Backends;
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
 
 namespace Henkan.App.ViewModels;
 
@@ -18,10 +16,8 @@ public sealed partial class ToolStatus(IConversionBackend backend)
     /// <summary>What to do about a missing tool, for the tooltip.</summary>
     public string? Tip => this.IsAvailable ? null : Explain(backend);
 
-    public string Glyph => this.IsAvailable ? "\uE73E" : "\uE7BA";
-
-    public Brush Brush => (Brush)Application.Current.Resources[
-        this.IsAvailable ? "SystemFillColorSuccessBrush" : "SystemFillColorCautionBrush"];
+    /// <summary>The download link's name for a screen reader, which reads "Get it" without the tool.</summary>
+    public string GetItName => $"Get {this.Name}";
 
     public Uri? Homepage => backend.Definition.Executable?.HomepageUrl is { Length: > 0 } url
         ? new Uri(url)
