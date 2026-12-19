@@ -3,7 +3,6 @@ using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Graphics;
 
 namespace Henkan.App;
@@ -87,11 +86,16 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        if (this.ContentFrame.Content?.GetType() == page)
+        Type? current = this.ContentFrame.Content?.GetType();
+
+        if (current == page)
         {
             return;
         }
 
-        this.ContentFrame.Navigate(page, null, new EntranceNavigationTransitionInfo());
+        // The new page slides in from the side it sits on in the menu, as in Windows Settings.
+        int from = current is null ? -1 : Pages.Values.ToList().IndexOf(current);
+        int to = Pages.Values.ToList().IndexOf(page);
+        this.ContentFrame.Navigate(page, null, Controls.Motion.PageTransition(from, to));
     }
 }

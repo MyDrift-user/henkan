@@ -9,24 +9,33 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
-            <x:Double x:Key="SettingsCardMinWidth">320</x:Double>
             <Thickness x:Key="PagePadding">32,24,32,24</Thickness>
             <Thickness x:Key="CardPadding">16</Thickness>
             <CornerRadius x:Key="CardCornerRadius">8</CornerRadius>
 
-            <!-- Settings rows, shared by the Settings and About pages. -->
-            <!-- One setting: its name, a lock while a policy fixes it, and its control.
-                 The lock has a column of its own, so the control stays put whether a
-                 policy applies or not. -->
-            <Style x:Key="SettingRowStyle" TargetType="Grid">
-                <Setter Property="ColumnSpacing" Value="8" />
-                <Setter Property="MinHeight" Value="48" />
-                <Setter Property="Padding" Value="0,4" />
+            <!-- Settings pages, laid out like Windows 11 Settings: a group title, then one
+                 SettingsCard per setting, 4 apart. -->
+            <x:Double x:Key="SettingsCardSpacing">4</x:Double>
+            <x:Double x:Key="SettingsControlWidth">280</x:Double>
+            <Style x:Key="SettingsGroupTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyStrongTextBlockStyle}">
+                <Setter Property="Margin" Value="1,28,0,4" />
             </Style>
-            <Style x:Key="SettingLabelStyle" TargetType="TextBlock">
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="TextWrapping" Value="Wrap" />
+            <!-- The cards of a page: they come in one after another the first time the page
+                 shows and slide into place when one appears or goes. Both are theme
+                 transitions, so they follow Windows' animation setting by themselves. -->
+            <Style x:Key="SettingsGroupStyle" TargetType="StackPanel">
+                <Setter Property="Spacing" Value="{StaticResource SettingsCardSpacing}" />
+                <Setter Property="ChildrenTransitions">
+                    <Setter.Value>
+                        <TransitionCollection>
+                            <EntranceThemeTransition FromVerticalOffset="40" IsStaggeringEnabled="True" />
+                            <RepositionThemeTransition IsStaggeringEnabled="False" />
+                        </TransitionCollection>
+                    </Setter.Value>
+                </Setter>
             </Style>
+            <!-- A lock in a card's action area, left of its control. The control is right-aligned,
+                 so it stays put whether a policy applies or not. -->
             <Style x:Key="LockStyle" TargetType="FontIcon">
                 <Setter Property="Glyph" Value="&#xE72E;" />
                 <Setter Property="FontSize" Value="14" />
@@ -34,13 +43,25 @@
                 <Setter Property="HorizontalAlignment" Value="Center" />
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
                 <Setter Property="ToolTipService.ToolTip" Value="Managed by your organization" />
+                <Setter Property="AutomationProperties.Name" Value="Managed by your organization" />
             </Style>
-            <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Margin" Value="0,0,0,4" />
+            <!-- Whether something works: a check or a warning, in the theme's state colours. -->
+            <Style x:Key="AvailableIconStyle" TargetType="FontIcon">
+                <Setter Property="Glyph" Value="&#xE73E;" />
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorSuccessBrush}" />
             </Style>
-            <x:Double x:Key="ControlWidth">280</x:Double>
-            <GridLength x:Key="LockColumn">24</GridLength>
+            <Style x:Key="WarningIconStyle" TargetType="FontIcon">
+                <Setter Property="Glyph" Value="&#xE7BA;" />
+                <Setter Property="Foreground" Value="{ThemeResource SystemFillColorCautionBrush}" />
+            </Style>
+            <!-- A switch without its On/Off text sits flush with the card's right edge. -->
+            <Style x:Key="CardToggleStyle" TargetType="ToggleSwitch" BasedOn="{StaticResource DefaultToggleSwitchStyle}">
+                <Setter Property="OnContent" Value="" />
+                <Setter Property="OffContent" Value="" />
+                <Setter Property="MinWidth" Value="0" />
+                <!-- The template keeps a 12 pixel gap for the text it no longer shows. -->
+                <Setter Property="Margin" Value="0,0,-12,0" />
+            </Style>
 
             <Style x:Key="PageTitleStyle" TargetType="TextBlock">
                 <Setter Property="FontSize" Value="28" />

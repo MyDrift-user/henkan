@@ -161,8 +161,9 @@ public sealed partial class ToastWindow : Window
 
         this.DispatcherQueue.TryEnqueue(() =>
         {
-            // A failure has something to say and needs the room to say it.
-            int wanted = this.Job.State is ConversionState.Failed ? FailedHeight : RestingHeight;
+            // A failure has something to say and needs the room to say it, and so does a
+            // conversion that worked with a note, such as an original that could not be moved.
+            int wanted = this.Job.State is ConversionState.Failed || (this.Job.State is ConversionState.Succeeded && this.Job.Message is not null) ? FailedHeight : RestingHeight;
 
             if (wanted == this.logicalHeight || this.closed)
             {

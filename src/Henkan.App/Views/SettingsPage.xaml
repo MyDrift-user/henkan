@@ -5,6 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:Henkan.App.ViewModels"
     xmlns:local="using:Henkan.App.Views"
+    xmlns:controls="using:Henkan.App.Controls"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls"
     NavigationCacheMode="Required">
 
     <ScrollViewer x:Name="Scroller" Padding="{StaticResource PagePadding}">
@@ -25,12 +27,9 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-        <!-- As wide as the window allows, up to 820, from the left edge. -->
-        <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MaxWidth="820" />
-        </Grid.ColumnDefinitions>
-        <StackPanel Spacing="16">
+
+        <!-- As wide as the window allows, up to 1000, from the left edge, like Windows Settings. -->
+        <StackPanel MaxWidth="1000" HorizontalAlignment="Stretch" Padding="0,0,0,24">
             <StackPanel Orientation="Horizontal" Spacing="12">
                 <TextBlock
                     Text="Settings"
@@ -39,251 +38,221 @@
                 <FontIcon
                     Style="{StaticResource LockStyle}"
                     FontSize="16"
+                    controls:Motion.Fade="True"
                     ToolTipService.ToolTip="Some settings are managed by your organization"
                     Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.AnyManaged), Mode=OneWay}" />
             </StackPanel>
 
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel>
-                    <TextBlock Text="Conversion" Style="{StaticResource SectionTitleStyle}" />
-
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Conversions at the same time" Style="{StaticResource SettingLabelStyle}" ToolTipService.ToolTip="{x:Bind ViewModel.ParallelDescription}" />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.MaxParallelLocked), Mode=OneWay}" />
+            <TextBlock Text="Conversion" Style="{StaticResource SettingsGroupTitleStyle}" Margin="1,12,0,4" />
+            <StackPanel Style="{StaticResource SettingsGroupStyle}">
+                <tk:SettingsCard Header="Conversions at the same time" ToolTipService.ToolTip="{x:Bind ViewModel.ParallelDescription}">
+                    <tk:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE9F5;" />
+                    </tk:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.MaxParallelLocked), Mode=OneWay}" />
                         <NumberBox
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
+                            Width="{StaticResource SettingsControlWidth}"
                             AutomationProperties.Name="Conversions at the same time"
                             Value="{x:Bind ViewModel.MaxParallelConversions, Mode=TwoWay}"
                             IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.MaxParallelLocked), Mode=OneWay}"
                             Minimum="1" Maximum="64"
                             SpinButtonPlacementMode="Compact" />
-                    </Grid>
+                    </StackPanel>
+                </tk:SettingsCard>
 
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="Where results go, for new menu entries"
-                            Style="{StaticResource SettingLabelStyle}"
-                            ToolTipService.ToolTip="A path template. {inputDir}, {inputName}, {inputExt} and {outputExt} work, such as {inputDir}\converted\{inputName}.{outputExt}." />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.OutputPathLocked), Mode=OneWay}" />
+                <tk:SettingsCard
+                    Header="Where results go, for new menu entries"
+                    ToolTipService.ToolTip="A path template. {inputDir}, {inputName}, {inputExt} and {outputExt} work, such as {inputDir}\converted\{inputName}.{outputExt}.">
+                    <tk:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8B7;" />
+                    </tk:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.OutputPathLocked), Mode=OneWay}" />
                         <TextBox
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
+                            Width="{StaticResource SettingsControlWidth}"
                             AutomationProperties.Name="Where results go, for new menu entries"
                             Text="{x:Bind ViewModel.DefaultOutputPathTemplate, Mode=TwoWay}"
                             IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.OutputPathLocked), Mode=OneWay}"
                             Style="{StaticResource CodeInputStyle}" />
-                    </Grid>
+                    </StackPanel>
+                </tk:SettingsCard>
 
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="When the result already exists"
-                            Style="{StaticResource SettingLabelStyle}"
-                            ToolTipService.ToolTip="What a menu entry created from now on does when a file of the result's name is already there. Each entry can change it." />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ConflictLocked), Mode=OneWay}" />
+                <tk:SettingsCard
+                    Header="When the result already exists"
+                    ToolTipService.ToolTip="What a menu entry created from now on does when a file of the result's name is already there. Each entry can change it.">
+                    <tk:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8C8;" />
+                    </tk:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ConflictLocked), Mode=OneWay}" />
                         <ComboBox
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
+                            Width="{StaticResource SettingsControlWidth}"
                             AutomationProperties.Name="When the result already exists"
                             ItemsSource="{x:Bind vm:SettingsViewModel.ConflictPolicyLabels}"
                             SelectedIndex="{x:Bind ViewModel.DefaultConflictPolicyIndex, Mode=TwoWay}"
                             IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.ConflictLocked), Mode=OneWay}" />
-                    </Grid>
+                    </StackPanel>
+                </tk:SettingsCard>
 
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="Write a log file for every conversion"
-                            Style="{StaticResource SettingLabelStyle}"
-                            ToolTipService.ToolTip="What the tool printed, kept under logs\jobs in the data folder." />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.JobLogsLocked), Mode=OneWay}" />
-                        <ToggleSwitch
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
-                            AutomationProperties.Name="Write a log file for every conversion"
-                            OnContent="" OffContent=""
-                            IsOn="{x:Bind ViewModel.WriteJobLogs, Mode=TwoWay}"
-                            IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.JobLogsLocked), Mode=OneWay}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
+            </StackPanel>
 
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel>
-                    <TextBlock
-                        Text="Progress"
-                        Style="{StaticResource SectionTitleStyle}"
-                        ToolTipService.ToolTip="How a conversion started from the Explorer menu reports itself. The application window is not opened for one either way." />
-
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Show progress as" Style="{StaticResource SettingLabelStyle}" ToolTipService.ToolTip="A failure is always shown, whatever this says." />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ProgressDisplayLocked), Mode=OneWay}" />
+            <TextBlock
+                Text="Progress"
+                Style="{StaticResource SettingsGroupTitleStyle}"
+                ToolTipService.ToolTip="How a conversion started from the Explorer menu reports itself. The application window is not opened for one either way." />
+            <StackPanel Style="{StaticResource SettingsGroupStyle}">
+                <!-- The way progress shows, and below it what only matters for that way. -->
+                <tk:SettingsExpander Header="Show progress as" ToolTipService.ToolTip="A failure is always shown, whatever this says.">
+                    <tk:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xEA8F;" />
+                    </tk:SettingsExpander.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ProgressDisplayLocked), Mode=OneWay}" />
                         <ComboBox
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
+                            Width="{StaticResource SettingsControlWidth}"
                             AutomationProperties.Name="Show progress as"
                             ItemsSource="{x:Bind vm:SettingsViewModel.ProgressDisplayLabels}"
                             SelectedIndex="{x:Bind ViewModel.ProgressDisplayIndex, Mode=TwoWay}"
                             IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.ProgressDisplayLocked), Mode=OneWay}" />
-                    </Grid>
+                    </StackPanel>
 
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Corner the cards stack in" Style="{StaticResource SettingLabelStyle}" />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ToastCornerLocked), Mode=OneWay}" />
+                    <tk:SettingsExpander.Items>
+                        <tk:SettingsCard Header="Corner the cards stack in" ToolTipService.ToolTip="Only for stacked cards.">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ToastCornerLocked), Mode=OneWay}" />
+                                <ComboBox
+                                    Width="{StaticResource SettingsControlWidth}"
+                                    AutomationProperties.Name="Corner the cards stack in"
+                                    ItemsSource="{x:Bind vm:SettingsViewModel.ToastCornerLabels}"
+                                    SelectedIndex="{x:Bind ViewModel.ToastCornerIndex, Mode=TwoWay}"
+                                    IsEnabled="{x:Bind local:SettingsPage.Editable(ViewModel.ShowsToasts, ViewModel.ToastCornerLocked), Mode=OneWay}" />
+                            </StackPanel>
+                        </tk:SettingsCard>
+
+                        <tk:SettingsCard
+                            Header="Wait before showing anything (seconds)"
+                            ToolTipService.ToolTip="A conversion that finishes inside this is never shown at all. Without it, a small image flashes a window on screen and takes it away again before it can be read.">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ProgressDelayLocked), Mode=OneWay}" />
+                                <NumberBox
+                                    Width="{StaticResource SettingsControlWidth}"
+                                    AutomationProperties.Name="Wait before showing anything, in seconds"
+                                    Value="{x:Bind ViewModel.ProgressDelaySeconds, Mode=TwoWay}"
+                                    IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.ProgressDelayLocked), Mode=OneWay}"
+                                    Minimum="0" Maximum="10" SmallChange="0.1" LargeChange="1"
+                                    SpinButtonPlacementMode="Compact" />
+                            </StackPanel>
+                        </tk:SettingsCard>
+
+                        <tk:SettingsCard Header="Keep a finished card up for (seconds)" ToolTipService.ToolTip="Only for stacked cards.">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ToastLingerLocked), Mode=OneWay}" />
+                                <NumberBox
+                                    Width="{StaticResource SettingsControlWidth}"
+                                    AutomationProperties.Name="Keep a finished card up for, in seconds"
+                                    Value="{x:Bind ViewModel.ToastLingerSeconds, Mode=TwoWay}"
+                                    IsEnabled="{x:Bind local:SettingsPage.Editable(ViewModel.ShowsToasts, ViewModel.ToastLingerLocked), Mode=OneWay}"
+                                    Minimum="0.5" Maximum="60" SmallChange="0.5" LargeChange="5"
+                                    SpinButtonPlacementMode="Compact" />
+                            </StackPanel>
+                        </tk:SettingsCard>
+
+                        <tk:SettingsCard
+                            Header="Keep it up until dismissed, even when everything worked"
+                            ToolTipService.ToolTip="A failure always stays until you dismiss it.">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.StayOpenLocked), Mode=OneWay}" />
+                                <ToggleSwitch
+                                    Style="{StaticResource CardToggleStyle}"
+                                    AutomationProperties.Name="Keep it up until dismissed, even when everything worked"
+                                    IsOn="{x:Bind ViewModel.StayOpenWhenFinished, Mode=TwoWay}"
+                                    IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.StayOpenLocked), Mode=OneWay}" />
+                            </StackPanel>
+                        </tk:SettingsCard>
+                    </tk:SettingsExpander.Items>
+                </tk:SettingsExpander>
+            </StackPanel>
+
+            <TextBlock Text="Appearance" Style="{StaticResource SettingsGroupTitleStyle}" />
+            <StackPanel Style="{StaticResource SettingsGroupStyle}">
+                <tk:SettingsCard Header="Theme">
+                    <tk:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE790;" />
+                    </tk:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ThemeLocked), Mode=OneWay}" />
                         <ComboBox
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
-                            AutomationProperties.Name="Corner the cards stack in"
-                            ItemsSource="{x:Bind vm:SettingsViewModel.ToastCornerLabels}"
-                            SelectedIndex="{x:Bind ViewModel.ToastCornerIndex, Mode=TwoWay}"
-                            IsEnabled="{x:Bind local:SettingsPage.Editable(ViewModel.ShowsToasts, ViewModel.ToastCornerLocked), Mode=OneWay}" />
-                    </Grid>
-
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="Wait before showing anything (seconds)"
-                            Style="{StaticResource SettingLabelStyle}"
-                            ToolTipService.ToolTip="A conversion that finishes inside this is never shown at all. Without it, a small image flashes a window on screen and takes it away again before it can be read." />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ProgressDelayLocked), Mode=OneWay}" />
-                        <NumberBox
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
-                            AutomationProperties.Name="Wait before showing anything, in seconds"
-                            Value="{x:Bind ViewModel.ProgressDelaySeconds, Mode=TwoWay}"
-                            IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.ProgressDelayLocked), Mode=OneWay}"
-                            Minimum="0" Maximum="10" SmallChange="0.1" LargeChange="1"
-                            SpinButtonPlacementMode="Compact" />
-                    </Grid>
-
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Keep a finished card up for (seconds)" Style="{StaticResource SettingLabelStyle}" />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ToastLingerLocked), Mode=OneWay}" />
-                        <NumberBox
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
-                            AutomationProperties.Name="Keep a finished card up for, in seconds"
-                            Value="{x:Bind ViewModel.ToastLingerSeconds, Mode=TwoWay}"
-                            IsEnabled="{x:Bind local:SettingsPage.Editable(ViewModel.ShowsToasts, ViewModel.ToastLingerLocked), Mode=OneWay}"
-                            Minimum="0.5" Maximum="60" SmallChange="0.5" LargeChange="5"
-                            SpinButtonPlacementMode="Compact" />
-                    </Grid>
-
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="Keep it up until dismissed, even when everything worked"
-                            Style="{StaticResource SettingLabelStyle}"
-                            ToolTipService.ToolTip="A failure always stays until you dismiss it." />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.StayOpenLocked), Mode=OneWay}" />
-                        <ToggleSwitch
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
-                            AutomationProperties.Name="Keep it up until dismissed, even when everything worked"
-                            OnContent="" OffContent=""
-                            IsOn="{x:Bind ViewModel.StayOpenWhenFinished, Mode=TwoWay}"
-                            IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.StayOpenLocked), Mode=OneWay}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel>
-                    <TextBlock Text="Appearance" Style="{StaticResource SectionTitleStyle}" />
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Theme" Style="{StaticResource SettingLabelStyle}" />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.ThemeLocked), Mode=OneWay}" />
-                        <ComboBox
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
+                            Width="{StaticResource SettingsControlWidth}"
                             AutomationProperties.Name="Theme"
                             ItemsSource="{x:Bind vm:SettingsViewModel.ThemeLabels}"
                             SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}"
                             IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.ThemeLocked), Mode=OneWay}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
+                    </StackPanel>
+                </tk:SettingsCard>
+            </StackPanel>
 
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel>
-                    <TextBlock
-                        Text="Tools"
-                        Style="{StaticResource SectionTitleStyle}"
-                        ToolTipService.ToolTip="The programs that do the converting. The ones Henkan comes with are always here; the others are used when they are installed." />
-                    <ItemsControl ItemsSource="{x:Bind ViewModel.Tools, Mode=OneWay}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:ToolStatus">
-                                <Grid ColumnSpacing="12" Padding="0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" Foreground="{x:Bind Brush}" VerticalAlignment="Top" Margin="0,2,0,0" />
-                                    <StackPanel Grid.Column="1" Spacing="2">
-                                        <TextBlock Text="{x:Bind Name}" />
-                                        <TextBlock Text="{x:Bind Detail}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" ToolTipService.ToolTip="{x:Bind Tip}" />
-                                    </StackPanel>
-                                    <HyperlinkButton
-                                        Grid.Column="2"
-                                        Content="Get it"
-                                        NavigateUri="{x:Bind Homepage}"
-                                        VerticalAlignment="Center"
-                                        Visibility="{x:Bind CanGet}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
+            <TextBlock Text="Logs" Style="{StaticResource SettingsGroupTitleStyle}" ToolTipService.ToolTip="Kept under logs in the data folder, on the About and updates page." />
+            <StackPanel Style="{StaticResource SettingsGroupStyle}">
+                <tk:SettingsCard
+                    Header="Write a log file for every conversion"
+                    ToolTipService.ToolTip="What the tool printed, kept under logs\jobs in the data folder.">
+                    <tk:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE9F9;" />
+                    </tk:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.JobLogsLocked), Mode=OneWay}" />
+                        <ToggleSwitch
+                            Style="{StaticResource CardToggleStyle}"
+                            AutomationProperties.Name="Write a log file for every conversion"
+                            IsOn="{x:Bind ViewModel.WriteJobLogs, Mode=TwoWay}"
+                            IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.JobLogsLocked), Mode=OneWay}" />
+                    </StackPanel>
+                </tk:SettingsCard>
+                <tk:SettingsCard
+                    Header="Detailed application log"
+                    ToolTipService.ToolTip="Also records detail meant for tracking a problem down. Turn it on when asked to, and off again afterwards.">
+                    <tk:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xEBE8;" />
+                    </tk:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.VerboseLocked), Mode=OneWay}" />
+                        <ToggleSwitch
+                            Style="{StaticResource CardToggleStyle}"
+                            AutomationProperties.Name="Detailed application log"
+                            IsOn="{x:Bind ViewModel.VerboseLogging, Mode=TwoWay}"
+                            IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.VerboseLocked), Mode=OneWay}" />
+                    </StackPanel>
+                </tk:SettingsCard>
+            </StackPanel>
+
+            <TextBlock
+                Text="Tools"
+                Style="{StaticResource SettingsGroupTitleStyle}"
+                ToolTipService.ToolTip="The programs that do the converting. The ones Henkan comes with are always here; the others are used when they are installed." />
+            <ItemsControl ItemsSource="{x:Bind ViewModel.Tools, Mode=OneWay}" IsTabStop="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Style="{StaticResource SettingsGroupStyle}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ToolStatus">
+                        <tk:SettingsCard Header="{x:Bind Name}" Description="{x:Bind Detail}" ToolTipService.ToolTip="{x:Bind Tip}">
+                            <tk:SettingsCard.HeaderIcon>
+                                <!-- A state icon. Its colour comes from a style, so that it follows the
+                                     page's theme rather than the theme Windows started the app in. -->
+                                <FontIcon Style="{x:Bind local:SettingsPage.StateIconStyle(IsAvailable)}" />
+                            </tk:SettingsCard.HeaderIcon>
+                            <HyperlinkButton
+                                Content="Get it"
+                                NavigateUri="{x:Bind Homepage}"
+                                AutomationProperties.Name="{x:Bind GetItName}"
+                                Visibility="{x:Bind CanGet}" />
+                        </tk:SettingsCard>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
-        </Grid>
     </ScrollViewer>
 </Page>

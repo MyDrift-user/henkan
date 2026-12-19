@@ -4,6 +4,8 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Henkan.App.Views"
+    xmlns:controls="using:Henkan.App.Controls"
+    xmlns:tk="using:CommunityToolkit.WinUI.Controls"
     NavigationCacheMode="Required">
 
     <ScrollViewer x:Name="Scroller" Padding="{StaticResource PagePadding}">
@@ -20,180 +22,130 @@
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="Scroller.Padding" Value="16,16,16,16" />
-                        <Setter Target="AboutButtons.(Grid.Row)" Value="1" />
-                        <Setter Target="AboutButtons.(Grid.Column)" Value="0" />
-                        <Setter Target="AboutButtons.(Grid.ColumnSpan)" Value="2" />
-                        <Setter Target="AboutButtons.HorizontalAlignment" Value="Left" />
-                        <Setter Target="UpdateButtons.(Grid.Row)" Value="1" />
-                        <Setter Target="UpdateButtons.(Grid.Column)" Value="0" />
-                        <Setter Target="UpdateButtons.(Grid.ColumnSpan)" Value="3" />
-                        <Setter Target="UpdateButtons.HorizontalAlignment" Value="Left" />
-                        <Setter Target="Spinner.Visibility" Value="Collapsed" />
-                        <Setter Target="CheckToggle.Width" Value="NaN" />
-                        <Setter Target="CheckToggle.MinWidth" Value="0" />
-                        <Setter Target="CheckToggle.HorizontalAlignment" Value="Right" />
-                        <Setter Target="AutoToggle.Width" Value="NaN" />
-                        <Setter Target="AutoToggle.MinWidth" Value="0" />
-                        <Setter Target="AutoToggle.HorizontalAlignment" Value="Right" />
-                        <Setter Target="PreToggle.Width" Value="NaN" />
-                        <Setter Target="PreToggle.MinWidth" Value="0" />
-                        <Setter Target="PreToggle.HorizontalAlignment" Value="Right" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
-        <!-- As wide as the window allows, up to 820, from the left edge. -->
-        <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" MaxWidth="820" />
-        </Grid.ColumnDefinitions>
-        <StackPanel Spacing="16">
+
+        <StackPanel MaxWidth="1000" HorizontalAlignment="Stretch" Padding="0,0,0,24">
             <StackPanel Orientation="Horizontal" Spacing="12">
-                <TextBlock
-                    Text="About and updates"
-                    Style="{StaticResource PageTitleStyle}" />
+                <TextBlock Text="About and updates" Style="{StaticResource PageTitleStyle}" />
                 <FontIcon
                     Style="{StaticResource LockStyle}"
                     FontSize="16"
+                    controls:Motion.Fade="True"
                     ToolTipService.ToolTip="Updates are managed by your organization"
                     Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.UpdatesDisabled), Mode=OneWay}" />
             </StackPanel>
 
-            <Border Style="{StaticResource CardStyle}">
-                <StackPanel>
-                    <Grid Style="{StaticResource SettingRowStyle}" ColumnSpacing="12" RowSpacing="8">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2" VerticalAlignment="Center">
-                            <TextBlock>
-                                <Run Text="Henkan" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{x:Bind ViewModel.Version}" />
-                            </TextBlock>
-                            <TextBlock
-                                Text="{x:Bind ViewModel.DataFolder}"
-                                Style="{StaticResource CaptionStyle}"
-                                FontFamily="Cascadia Mono, Consolas"
-                                IsTextSelectionEnabled="True"
-                                ToolTipService.ToolTip="Where your settings, menu entries and logs are kept" />
+            <TextBlock Text="Updates" Style="{StaticResource SettingsGroupTitleStyle}" Margin="1,12,0,4" />
+            <StackPanel Style="{StaticResource SettingsGroupStyle}">
+                <!-- What there is to do about an update, and below it how Henkan goes about updates.
+                     The buttons and the spinner's slot are always there, so nothing moves when a
+                     version turns up or a check finishes. -->
+                <tk:SettingsExpander ToolTipService.ToolTip="{x:Bind ViewModel.UpdateTip, Mode=OneWay}">
+                    <tk:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE895;" />
+                    </tk:SettingsExpander.HeaderIcon>
+                    <tk:SettingsExpander.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <!-- A failure is a short state with a warning icon; the reason is in the tooltip. -->
+                            <FontIcon
+                                Style="{StaticResource WarningIconStyle}"
+                                FontSize="16"
+                                controls:Motion.Fade="True"
+                                Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.UpdateFailed), Mode=OneWay}" />
+                            <TextBlock Text="{x:Bind ViewModel.UpdateLabel, Mode=OneWay}" TextWrapping="Wrap" VerticalAlignment="Center" />
                         </StackPanel>
-                        <StackPanel x:Name="AboutButtons" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Button Content="Open data folder" Command="{x:Bind ViewModel.OpenDataFolderCommand}" />
-                            <Button Content="Source on GitHub" Command="{x:Bind ViewModel.OpenRepositoryCommand}" ToolTipService.ToolTip="GPL-3.0-or-later" />
-                        </StackPanel>
-                    </Grid>
+                    </tk:SettingsExpander.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Style="{StaticResource LockStyle}" controls:Motion.Fade="True" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.UpdatesDisabled), Mode=OneWay}" />
+                        <Grid Width="20" Height="20" VerticalAlignment="Center">
+                            <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.UpdateBusy, Mode=OneWay}" AutomationProperties.Name="Working on the update" />
+                        </Grid>
+                        <Button
+                            Content="Check for updates"
+                            Command="{x:Bind ViewModel.CheckForUpdatesNowCommand}"
+                            IsEnabled="{x:Bind ViewModel.CanCheckForUpdates, Mode=OneWay}" />
+                        <Button
+                            Content="Install update"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Command="{x:Bind ViewModel.InstallUpdateCommand}"
+                            IsEnabled="{x:Bind ViewModel.CanInstallUpdate, Mode=OneWay}" />
+                    </StackPanel>
 
-                    <!-- What there is to do about an update. The buttons and the spinner's slot are always
-                         there, so nothing moves when a version turns up or a check finishes. -->
-                    <Grid Style="{StaticResource SettingRowStyle}" RowSpacing="8">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="{x:Bind ViewModel.UpdateLabel, Mode=OneWay}"
-                            Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.UpdateNotFailed), Mode=OneWay}"
-                            TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
-                            Style="{StaticResource SettingLabelStyle}"
-                            ToolTipService.ToolTip="{x:Bind ViewModel.UpdateTip, Mode=OneWay}" />
-                        <!-- A failure is a short state with a warning icon; the reason is in the tooltip. -->
-                        <StackPanel
-                            Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
-                            Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.UpdateFailed), Mode=OneWay}"
-                            ToolTipService.ToolTip="{x:Bind ViewModel.UpdateTip, Mode=OneWay}">
-                            <FontIcon Glyph="&#xE7BA;" FontSize="16" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
-                            <TextBlock Text="{x:Bind ViewModel.UpdateLabel, Mode=OneWay}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.UpdatesDisabled), Mode=OneWay}" />
-                        <StackPanel x:Name="UpdateButtons" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Grid x:Name="Spinner" Width="20" Height="20" VerticalAlignment="Center">
-                                <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.UpdateBusy, Mode=OneWay}" />
-                            </Grid>
-                            <Button
-                                Content="Check for updates"
-                                Command="{x:Bind ViewModel.CheckForUpdatesNowCommand}"
-                                IsEnabled="{x:Bind ViewModel.CanCheckForUpdates, Mode=OneWay}"
-                                ToolTipService.ToolTip="{x:Bind ViewModel.UpdateTip, Mode=OneWay}" />
-                            <Button
-                                Content="Install update"
-                                Command="{x:Bind ViewModel.InstallUpdateCommand}"
-                                IsEnabled="{x:Bind ViewModel.CanInstallUpdate, Mode=OneWay}"
-                                ToolTipService.ToolTip="{x:Bind ViewModel.UpdateTip, Mode=OneWay}" />
-                        </StackPanel>
-                    </Grid>
+                    <tk:SettingsExpander.Items>
+                        <tk:SettingsCard Header="Look for updates automatically" ToolTipService.ToolTip="When Henkan starts and every few hours. Off, it only looks when you ask.">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.CheckLocked), Mode=OneWay}" />
+                                <ToggleSwitch
+                                    Style="{StaticResource CardToggleStyle}"
+                                    AutomationProperties.Name="Look for updates automatically"
+                                    IsOn="{x:Bind ViewModel.CheckForUpdates, Mode=TwoWay}"
+                                    IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.CheckLocked), Mode=OneWay}" />
+                            </StackPanel>
+                        </tk:SettingsCard>
+                        <tk:SettingsCard
+                            Header="Install updates automatically"
+                            ToolTipService.ToolTip="In the background, once no conversion is running. Windows asks for administrator approval first. Off, you install from here.">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.AutoInstallLocked), Mode=OneWay}" />
+                                <ToggleSwitch
+                                    Style="{StaticResource CardToggleStyle}"
+                                    AutomationProperties.Name="Install updates automatically"
+                                    IsOn="{x:Bind ViewModel.AutoInstallUpdates, Mode=TwoWay}"
+                                    IsEnabled="{x:Bind local:SettingsPage.Editable(ViewModel.AutoInstallApplies, ViewModel.AutoInstallLocked), Mode=OneWay}" />
+                            </StackPanel>
+                        </tk:SettingsCard>
+                        <tk:SettingsCard Header="Include pre-releases" ToolTipService.ToolTip="Offer releases that GitHub marks as pre-release too.">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.PreReleasesLocked), Mode=OneWay}" />
+                                <ToggleSwitch
+                                    Style="{StaticResource CardToggleStyle}"
+                                    AutomationProperties.Name="Include pre-releases"
+                                    IsOn="{x:Bind ViewModel.UpdatePreReleases, Mode=TwoWay}"
+                                    IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.PreReleasesLocked), Mode=OneWay}" />
+                            </StackPanel>
+                        </tk:SettingsCard>
+                    </tk:SettingsExpander.Items>
+                </tk:SettingsExpander>
+            </StackPanel>
 
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="Look for updates automatically"
-                            Style="{StaticResource SettingLabelStyle}"
-                            ToolTipService.ToolTip="When Henkan starts and every few hours. Off, it only looks when you ask." />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.CheckLocked), Mode=OneWay}" />
-                        <ToggleSwitch
-                            x:Name="CheckToggle"
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
-                            AutomationProperties.Name="Look for updates automatically"
-                            OnContent="" OffContent=""
-                            IsOn="{x:Bind ViewModel.CheckForUpdates, Mode=TwoWay}"
-                            IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.CheckLocked), Mode=OneWay}" />
-                    </Grid>
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="Install updates automatically"
-                            Style="{StaticResource SettingLabelStyle}"
-                            ToolTipService.ToolTip="In the background, once no conversion is running. Windows asks for administrator approval first. Off, you install from here." />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.AutoInstallLocked), Mode=OneWay}" />
-                        <ToggleSwitch
-                            x:Name="AutoToggle"
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
-                            AutomationProperties.Name="Install updates automatically"
-                            OnContent="" OffContent=""
-                            IsOn="{x:Bind ViewModel.AutoInstallUpdates, Mode=TwoWay}"
-                            IsEnabled="{x:Bind local:SettingsPage.Editable(ViewModel.AutoInstallApplies, ViewModel.AutoInstallLocked), Mode=OneWay}" />
-                    </Grid>
-                    <Grid Style="{StaticResource SettingRowStyle}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="{StaticResource LockColumn}" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock
-                            Text="Include pre-releases"
-                            Style="{StaticResource SettingLabelStyle}"
-                            ToolTipService.ToolTip="Offer releases that GitHub marks as pre-release too." />
-                        <FontIcon Grid.Column="1" Style="{StaticResource LockStyle}" Visibility="{x:Bind local:SettingsPage.Shown(ViewModel.PreReleasesLocked), Mode=OneWay}" />
-                        <ToggleSwitch
-                            x:Name="PreToggle"
-                            Grid.Column="2"
-                            Width="{StaticResource ControlWidth}" VerticalAlignment="Center"
-                            AutomationProperties.Name="Include pre-releases"
-                            OnContent="" OffContent=""
-                            IsOn="{x:Bind ViewModel.UpdatePreReleases, Mode=TwoWay}"
-                            IsEnabled="{x:Bind local:SettingsPage.Not(ViewModel.PreReleasesLocked), Mode=OneWay}" />
-                    </Grid>
-                </StackPanel>
-            </Border>
+            <TextBlock Text="About" Style="{StaticResource SettingsGroupTitleStyle}" />
+            <StackPanel Style="{StaticResource SettingsGroupStyle}">
+                <tk:SettingsCard Header="Henkan" Description="{x:Bind ViewModel.Version}">
+                    <tk:SettingsCard.HeaderIcon>
+                        <BitmapIcon UriSource="ms-appx:///Assets/TitleBarIcon.png" ShowAsMonochrome="False" />
+                    </tk:SettingsCard.HeaderIcon>
+                </tk:SettingsCard>
+                <tk:SettingsCard
+                    Header="Data folder"
+                    Description="{x:Bind ViewModel.DataFolder}"
+                    IsClickEnabled="True"
+                    Command="{x:Bind ViewModel.OpenDataFolderCommand}"
+                    ActionIconToolTip="Open in File Explorer"
+                    ToolTipService.ToolTip="Where your settings, menu entries and logs are kept">
+                    <tk:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE8B7;" />
+                    </tk:SettingsCard.HeaderIcon>
+                    <tk:SettingsCard.ActionIcon>
+                        <FontIcon Glyph="&#xE8A7;" />
+                    </tk:SettingsCard.ActionIcon>
+                </tk:SettingsCard>
+                <tk:SettingsCard
+                    Header="Source on GitHub"
+                    Description="GPL-3.0-or-later"
+                    IsClickEnabled="True"
+                    Command="{x:Bind ViewModel.OpenRepositoryCommand}"
+                    ActionIconToolTip="Open in the browser">
+                    <tk:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE943;" />
+                    </tk:SettingsCard.HeaderIcon>
+                    <tk:SettingsCard.ActionIcon>
+                        <FontIcon Glyph="&#xE8A7;" />
+                    </tk:SettingsCard.ActionIcon>
+                </tk:SettingsCard>
+            </StackPanel>
         </StackPanel>
-        </Grid>
     </ScrollViewer>
 </Page>

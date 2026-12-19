@@ -1,9 +1,11 @@
 using System.Globalization;
+using CommunityToolkit.WinUI.Controls;
 using Henkan.App.Services;
 using Henkan.Core.Options;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Windows.Storage.Pickers;
+using Microsoft.UI.Xaml.Media.Animation;
 
 namespace Henkan.App.Controls;
 
@@ -87,40 +89,61 @@ public sealed class OptionEditor : UserControl
             groups[index].Options.Add(option);
         }
 
+        bool firstHeader = true;
+
         foreach ((string name, bool advanced, List<OptionDescriptor> options) in groups.OrderBy(g => g.Advanced))
         {
-            var panel = new StackPanel { Spacing = 4 };
+            if (advanced)
+            {
+                // Advanced options fold away behind one expander, as in Windows Settings.
+                var expander = new SettingsExpander
+                {
+                    Header = name == "General" ? "Advanced" : name,
+                    HeaderIcon = new FontIcon { Glyph = "" },
+                    Margin = new Thickness(0, 24, 0, 0),
+                };
+
+                foreach (OptionDescriptor option in options)
+                {
+                    Row row = this.CreateRow(option);
+                    this.rows.Add(row);
+                    expander.Items.Add(row.Card);
+                }
+
+                this.root.Children.Add(expander);
+                continue;
+            }
+
+            if (groups.Count(g => !g.Advanced) > 1 || name != "General")
+            {
+                this.root.Children.Add(new TextBlock
+                {
+                    Text = name,
+                    Style = (Style)Application.Current.Resources["SettingsGroupTitleStyle"],
+                    Margin = new Thickness(1, firstHeader ? 0 : 24, 0, 4),
+                });
+                firstHeader = false;
+            }
+
+            // Rows fade in on their own, so the panel only slides the others into place.
+            var panel = new StackPanel
+            {
+                Spacing = (double)Application.Current.Resources["SettingsCardSpacing"],
+                ChildrenTransitions = [new RepositionThemeTransition()],
+            };
             foreach (OptionDescriptor option in options)
             {
                 Row row = this.CreateRow(option);
+
+                // Rows that start or stop applying as other options change come and go smoothly.
+                // Not inside the expander: its repeater leaves an element with an implicit show
+                // animation blank.
+                Motion.SetFade(row.Card, true);
                 this.rows.Add(row);
-                panel.Children.Add(row.Container);
+                panel.Children.Add(row.Card);
             }
 
-            if (advanced)
-            {
-                this.root.Children.Add(new Expander
-                {
-                    Header = name == "General" ? "Advanced" : name,
-                    Content = panel,
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                    Margin = new Thickness(0, 8, 0, 0),
-                });
-            }
-            else
-            {
-                if (groups.Count(g => !g.Advanced) > 1 || name != "General")
-                {
-                    this.root.Children.Add(new TextBlock
-                    {
-                        Text = name,
-                        Style = (Style)Application.Current.Resources["SectionHeaderStyle"],
-                    });
-                }
-
-                this.root.Children.Add(panel);
-            }
+            this.root.Children.Add(panel);
         }
 
         this.UpdateVisibility();
@@ -130,34 +153,23 @@ public sealed class OptionEditor : UserControl
     private Row CreateRow(OptionDescriptor option)
     {
         FrameworkElement editor = this.CreateEditor(option);
-        editor.HorizontalAlignment = HorizontalAlignment.Stretch;
-        editor.MinWidth = 220;
 
-        var label = new TextBlock { Text = option.Label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        // A fixed width, so the controls of a form line up down its right edge. A switch is narrower.
+        if (option.Kind != OptionKind.Boolean)
+        {
+            editor.Width = option.Kind is OptionKind.FilePath or OptionKind.DirectoryPath or OptionKind.Range ? 320 : 240;
+        }
+
+        var card = new SettingsCard { Header = option.Label, Content = editor };
+        AutomationProperties.SetName(editor, option.Label);
 
         // What an option does goes in its tooltip rather than under it.
         if (!string.IsNullOrWhiteSpace(option.Description))
         {
-            ToolTipService.SetToolTip(label, option.Description);
+            ToolTipService.SetToolTip(card, option.Description);
         }
 
-        var grid = new Grid { ColumnSpacing = 16, Padding = new Thickness(0, 8, 0, 8) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) });
-
-        Grid.SetColumn(label, 0);
-        Grid.SetColumn(editor, 1);
-        grid.Children.Add(label);
-        grid.Children.Add(editor);
-
-        var container = new Border
-        {
-            Child = grid,
-            BorderThickness = new Thickness(0, 0, 0, 1),
-            BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
-        };
-
-        return new Row(option, container);
+        return new Row(option, card);
     }
 
     private FrameworkElement CreateEditor(OptionDescriptor option)
@@ -171,9 +183,7 @@ public sealed class OptionEditor : UserControl
                 var toggle = new ToggleSwitch
                 {
                     IsOn = OptionValueSetExtensions.IsTruthy(current),
-                    OnContent = string.Empty,
-                    OffContent = string.Empty,
-                    HorizontalAlignment = HorizontalAlignment.Right,
+                    Style = (Style)Application.Current.Resources["CardToggleStyle"],
                 };
                 toggle.Toggled += (_, _) => this.Commit(option, toggle.IsOn ? "true" : "false");
                 return toggle;
@@ -373,11 +383,11 @@ public sealed class OptionEditor : UserControl
     {
         foreach (Row row in this.rows)
         {
-            row.Container.Visibility = this.values.IsVisible(row.Option) ? Visibility.Visible : Visibility.Collapsed;
+            row.Card.Visibility =this.values.IsVisible(row.Option) ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 
-    private sealed record Row(OptionDescriptor Option, Border Container);
+    private sealed record Row(OptionDescriptor Option, SettingsCard Card);
 }
 
 internal static class OptionValueSetExtensions
