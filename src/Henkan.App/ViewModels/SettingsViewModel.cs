@@ -39,6 +39,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial bool WriteJobLogs { get; set; }
 
     [ObservableProperty]
+    public partial bool VerboseLogging { get; set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsToasts))]
     public partial int ProgressDisplayIndex { get; set; }
 
@@ -59,6 +62,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool ConflictLocked => Locked("defaultConflictPolicy");
 
     public bool JobLogsLocked => Locked("writeJobLogs");
+
+    public bool VerboseLocked => Locked("verboseLogging");
 
     public bool ProgressDisplayLocked => Locked("progressDisplay");
 
@@ -125,6 +130,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             this.ThemeIndex = Math.Max(0, Array.FindIndex(ThemeValues, t => t.Equals(current.Theme, StringComparison.OrdinalIgnoreCase)));
             this.StayOpenWhenFinished = current.StayOpenWhenFinished;
             this.WriteJobLogs = current.WriteJobLogs;
+            this.VerboseLogging = current.VerboseLogging;
             this.ProgressDisplayIndex = (int)current.ProgressDisplay;
             this.ToastCornerIndex = (int)current.ToastCorner;
             this.ProgressDelaySeconds = current.ProgressDelayMilliseconds / 1000d;
@@ -150,6 +156,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     partial void OnStayOpenWhenFinishedChanged(bool value) => this.Save();
 
     partial void OnWriteJobLogsChanged(bool value) => this.Save();
+
+    partial void OnVerboseLoggingChanged(bool value) => this.Save();
 
     partial void OnProgressDisplayIndexChanged(int value) => this.Save();
 
@@ -177,6 +185,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Theme = ThemeValues[Math.Clamp(this.ThemeIndex, 0, ThemeValues.Length - 1)],
             StayOpenWhenFinished = this.StayOpenWhenFinished,
             WriteJobLogs = this.WriteJobLogs,
+            VerboseLogging = this.VerboseLogging,
             ProgressDisplay = (ProgressDisplay)Math.Clamp(this.ProgressDisplayIndex, 0, ProgressDisplayLabels.Count - 1),
             ToastCorner = (ScreenCorner)Math.Clamp(this.ToastCornerIndex, 0, ToastCornerLabels.Count - 1),
             ProgressDelayMilliseconds = (int)Math.Round(this.ProgressDelaySeconds * 1000),

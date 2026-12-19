@@ -24,6 +24,12 @@ public sealed class FileLoggerProvider : ILoggerProvider
         this.path = path ?? Path.Combine(HenkanPaths.LogsDirectory, "app.log");
     }
 
+    /// <summary>
+    /// Also writes debug detail. Follows <see cref="AppSettings.VerboseLogging"/>;
+    /// the app sets it whenever the settings change.
+    /// </summary>
+    public static bool Verbose { get; set; }
+
     public ILogger CreateLogger(string categoryName) => new FileLogger(this, categoryName);
 
     public void Dispose()
@@ -59,7 +65,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull => null;
 
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= (Verbose ? LogLevel.Debug : LogLevel.Information);
 
         public void Log<TState>(
             LogLevel logLevel,

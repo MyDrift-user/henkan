@@ -73,6 +73,7 @@ public static class AppServices
         HenkanPaths.CleanTemporaryDirectory();
 
         Settings.Load();
+        FileLoggerProvider.Verbose = Settings.Current.VerboseLogging;
         if (Settings.LastError is not null)
         {
             Log.LogWarning("{Error}", Settings.LastError);
@@ -228,6 +229,7 @@ public static class AppServices
     private static void OnSettingsChanged()
     {
         Queue.SetParallelism(Settings.Current.MaxParallelConversions);
+        FileLoggerProvider.Verbose = Settings.Current.VerboseLogging;
         SettingsChanged?.Invoke(null, EventArgs.Empty);
     }
 
@@ -281,25 +283,34 @@ public static class AppServices
 
                     ui.TryEnqueue(async () =>
                     {
-                        Log.LogInformation("Settings or policy changed while running; applying.");
-
-                        if (policyChanged)
+                        // This runs on the UI thread as async void, where an exception would
+                        // reach the app's last-chance handler instead of this loop's.
+                        try
                         {
-                            AddPolicyDefaults();
-                        }
+                            Log.LogInformation("Settings or policy changed while running; applying.");
 
-                        if (policyChanged && Registry.BuiltInOnly != Settings.Policy.DisableCustomTools)
-                        {
-                            Registry.BuiltInOnly = Settings.Policy.DisableCustomTools;
-                            await ReloadBackendsAsync();
-                        }
-                        else if (policyChanged || entriesChanged)
-                        {
-                            ShellIntegration.PublishPresets(Presets.Presets, Registry);
-                            BackendsChanged?.Invoke(null, EventArgs.Empty);
-                        }
+                            if (policyChanged)
+                            {
+                                AddPolicyDefaults();
+                            }
 
-                        OnSettingsChanged();
+                            if (policyChanged && Registry.BuiltInOnly != Settings.Policy.DisableCustomTools)
+                            {
+                                Registry.BuiltInOnly = Settings.Policy.DisableCustomTools;
+                                await ReloadBackendsAsync();
+                            }
+                            else if (policyChanged || entriesChanged)
+                            {
+                                ShellIntegration.PublishPresets(Presets.Presets, Registry);
+                                BackendsChanged?.Invoke(null, EventArgs.Empty);
+                            }
+
+                            OnSettingsChanged();
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.LogWarning(ex, "Could not apply a change of the settings or policy");
+                        }
                     });
                 }
                 catch (Exception ex)
