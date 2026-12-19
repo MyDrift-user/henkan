@@ -163,7 +163,21 @@ public sealed class UpdateTests : IDisposable
     }
 
     private UpdateVerifier Verifier(X509Certificate2? signer) =>
-        new([this.release.Thumbprint], _ => signer);
+        new([this.release.Thumbprint], _ => signer is null ? null : SignatureBy(signer));
+
+    /// <summary>An Authenticode-like signature by this certificate, as the file check would return it.</summary>
+    private static SignerInfo SignatureBy(X509Certificate2 certificate, X509Certificate2? authority = null, DateTimeOffset? at = null)
+    {
+        byte[] encoded = Sign(certificate, "installer"u8.ToArray());
+        if (authority is not null)
+        {
+            encoded = Timestamp(encoded, authority, at!.Value);
+        }
+
+        var cms = new SignedCms(new ContentInfo("installer"u8.ToArray()), detached: true);
+        cms.Decode(encoded);
+        return cms.SignerInfos[0];
+    }
 
     private static byte[] Sums(string name, byte[] content) => Encoding.UTF8.GetBytes($"{Hash(content)}  {name}\n");
 
@@ -316,7 +330,147 @@ public sealed class UpdateTests : IDisposable
         string path = Path.Combine(this.folder, "plain.exe");
         File.WriteAllText(path, "not an executable");
 
-        Assert.Null(Authenticode.SignerOf(path));
+        Assert.Null(Authenticode.SignatureOf(path));
+        Assert.Null(Authenticode.ReadSignature(path));
+    }
+
+    // ---- an expired release certificate ----
+
+    private static X509Certificate2 NewCertificate(string subject, DateTimeOffset from, DateTimeOffset until, bool timestamping = false)
+    {
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest(subject, key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        if (timestamping)
+        {
+            request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.8")], critical: true));
+        }
+
+        return request.CreateSelfSigned(from, until);
+    }
+
+    /// <summary>Adds an RFC 3161 timestamp token over the signature, from a test authority, at the given time.</summary>
+    private static byte[] Timestamp(byte[] signedCms, X509Certificate2 authority, DateTimeOffset at)
+    {
+        var cms = new SignedCms();
+        cms.Decode(signedCms);
+        SignerInfo signer = cms.SignerInfos[0];
+
+        var info = new System.Formats.Asn1.AsnWriter(System.Formats.Asn1.AsnEncodingRules.DER);
+        using (info.PushSequence())
+        {
+            info.WriteInteger(1);
+            info.WriteObjectIdentifier("1.2.3.4.1");
+            using (info.PushSequence())
+            {
+                using (info.PushSequence())
+                {
+                    info.WriteObjectIdentifier("2.16.840.1.101.3.4.2.1");
+                    info.WriteNull();
+                }
+
+                info.WriteOctetString(SHA256.HashData(signer.GetSignature()));
+            }
+
+            info.WriteInteger(42);
+            info.WriteGeneralizedTime(at, omitFractionalSeconds: true);
+        }
+
+        var token = new SignedCms(new ContentInfo(new Oid("1.2.840.113549.1.9.16.1.4"), info.Encode()));
+        var tsa = new CmsSigner(authority) { IncludeOption = X509IncludeOption.EndCertOnly };
+
+        // ESS signingCertificateV2, naming the authority's certificate, as RFC 3161 requires.
+        var ess = new System.Formats.Asn1.AsnWriter(System.Formats.Asn1.AsnEncodingRules.DER);
+        using (ess.PushSequence())
+        using (ess.PushSequence())
+        using (ess.PushSequence())
+        {
+            ess.WriteOctetString(SHA256.HashData(authority.RawData));
+        }
+
+        tsa.SignedAttributes.Add(new AsnEncodedData("1.2.840.113549.1.9.16.2.47", ess.Encode()));
+        token.ComputeSignature(tsa);
+
+        signer.AddUnsignedAttribute(new AsnEncodedData("1.2.840.113549.1.9.16.2.14", token.Encode()));
+        return cms.Encode();
+    }
+
+    private sealed record Expired(X509Certificate2 Release, X509Certificate2 Authority, DateTimeOffset WhileValid, DateTimeOffset AfterExpiry) : IDisposable
+    {
+        public void Dispose()
+        {
+            this.Release.Dispose();
+            this.Authority.Dispose();
+        }
+    }
+
+    private static Expired ExpiredRelease()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        return new Expired(
+            NewCertificate("CN=Henkan expired release", now.AddYears(-2), now.AddYears(-1)),
+            NewCertificate("CN=Henkan test timestamps", now.AddYears(-3), now.AddYears(3), timestamping: true),
+            now.AddMonths(-18),
+            now.AddMonths(-6));
+    }
+
+    private static UpdateVerifier VerifierFor(Expired expired, SignerInfo? installer) =>
+        new([expired.Release.Thumbprint], _ => installer, timestampAuthorityTrusted: (authority, _, _) => authority.Thumbprint == expired.Authority.Thumbprint);
+
+    [Fact]
+    public void ASignatureTimestampedWhileTheCertificateWasValidIsAcceptedAfterItExpired()
+    {
+        using Expired expired = ExpiredRelease();
+        byte[] setup = "installer"u8.ToArray();
+        byte[] sums = Sums("Henkan-0.0.4-Setup.exe", setup);
+        UpdateOffer offer = this.Offer("0.0.4", Asset("Henkan-0.0.4-Setup.exe", setup));
+        using FileStream file = this.Open(setup, out string path);
+
+        UpdateVerifier verifier = VerifierFor(expired, SignatureBy(expired.Release, expired.Authority, expired.WhileValid));
+        verifier.Verify(offer, file, path, sums, Timestamp(Sign(expired.Release, sums), expired.Authority, expired.WhileValid));
+    }
+
+    [Fact]
+    public void AnUntimestampedSignatureByAnExpiredCertificateIsRefused()
+    {
+        using Expired expired = ExpiredRelease();
+        byte[] setup = "installer"u8.ToArray();
+        byte[] sums = Sums("Henkan-0.0.4-Setup.exe", setup);
+        UpdateOffer offer = this.Offer("0.0.4", Asset("Henkan-0.0.4-Setup.exe", setup));
+        using FileStream file = this.Open(setup, out string path);
+
+        // The list without a timestamp.
+        UpdateVerifier good = VerifierFor(expired, SignatureBy(expired.Release, expired.Authority, expired.WhileValid));
+        Assert.Contains("no timestamp", Assert.Throws<UpdateRefusedException>(() => good.Verify(offer, file, path, sums, Sign(expired.Release, sums))).Message);
+
+        // The installer without a timestamp, beside a list that has one.
+        byte[] stampedList = Timestamp(Sign(expired.Release, sums), expired.Authority, expired.WhileValid);
+        UpdateVerifier bare = VerifierFor(expired, SignatureBy(expired.Release));
+        Assert.Contains("installer", Assert.Throws<UpdateRefusedException>(() => bare.Verify(offer, file, path, sums, stampedList)).Message);
+    }
+
+    [Fact]
+    public void ATimestampAfterTheCertificateExpiredIsRefused()
+    {
+        using Expired expired = ExpiredRelease();
+        byte[] sums = Sums("Henkan-0.0.4-Setup.exe", "installer"u8.ToArray());
+
+        UpdateVerifier verifier = VerifierFor(expired, null);
+        byte[] late = Timestamp(Sign(expired.Release, sums), expired.Authority, expired.AfterExpiry);
+
+        Assert.Contains("timestamped while", Assert.Throws<UpdateRefusedException>(() => verifier.CheckChecksums("Henkan-0.0.4-Setup.exe", Hash("installer"u8.ToArray()), sums, late)).Message);
+    }
+
+    [Fact]
+    public void ATimestampFromAnAuthorityNobodyTrustsCountsAsNone()
+    {
+        using Expired expired = ExpiredRelease();
+        using X509Certificate2 stranger = NewCertificate("CN=Some timestamp service", DateTimeOffset.UtcNow.AddYears(-3), DateTimeOffset.UtcNow.AddYears(3), timestamping: true);
+        byte[] sums = Sums("Henkan-0.0.4-Setup.exe", "installer"u8.ToArray());
+
+        UpdateVerifier verifier = VerifierFor(expired, null);
+        byte[] forged = Timestamp(Sign(expired.Release, sums), stranger, expired.WhileValid);
+
+        Assert.Contains("no timestamp", Assert.Throws<UpdateRefusedException>(() => verifier.CheckChecksums("Henkan-0.0.4-Setup.exe", Hash("installer"u8.ToArray()), sums, forged)).Message);
     }
 
     // ---- who decides ----
